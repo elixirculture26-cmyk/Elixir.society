@@ -1,0 +1,2 @@
+.exhibit{overflow-wrap:anywhere;border-inline-start:4px solid #087f78}.exhibit a{color:#00685e;display:inline-block;margin:12px 0;font-weight:bold}.exhibit small{color:#48635e}.exhibit .caution{color:#794d12;background:#fff7e6;padding:10px;border-radius:12px;font-size:14px}
+#editorList .row,#externalContent .row{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}#editorList button,#externalContent button{margin:0;min-height:38px}#editorList summary,summary{cursor:pointer}#externalContent .card,#editorList .card{min-width:0}#editorList{margin-top:16px}
