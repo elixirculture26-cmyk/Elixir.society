@@ -14,18 +14,19 @@ async function call(path,method='GET',body,bearer=''){
  const headers={apikey:config.publishableKey,'Content-Type':'application/json'};
  if(bearer)headers.Authorization='Bearer '+bearer;
  if(method==='POST'&&path.startsWith('/rest/'))headers.Prefer='return=representation';
- const response=await fetch(base+path,{method,headers,cache:'no-store',body:body?JSON.stringify(body):undefined});
+ const response=await fetch(base+path,{method,headers,redirect:'error',credentials:'omit',cache:'no-store',body:body?JSON.stringify(body):undefined});
  const raw=await response.text();let result;
  try{result=raw?JSON.parse(raw):null}catch{throw new Error('network')}
  if(!response.ok)throw Object.assign(new Error('request'),{status:response.status,reason:result?.error_code||result?.code});
  return result
 }
 function reason(e){
+ if(e.reason==='PT429')return 'بلغت حد النشر. انتظر دقيقة قبل إعادة المحاولة.';
  if(e.reason==='email_not_confirmed')return 'أكّد البريد قبل تسجيل الدخول.';
  if(e.reason==='invalid_credentials')return 'تحقق من البريد وكلمة المرور.';
  if(e.status===429)return 'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.';
- if(e.status===403||e.reason==='42501')return 'رفضت قاعدة البيانات العملية. راجع صلاحيات جدول elixir_posts وسياسات RLS.';
- if(e.status===404||e.reason==='PGRST205')return 'تعذّر الوصول إلى جدول المنشورات. تحقق من المشروع وواجهة Data API.';
+ if(e.status===403||e.reason==='42501')return 'ليست لديك صلاحية لإتمام هذه العملية.';
+ if(e.status===404||e.reason==='PGRST205')return 'تعذّر الوصول إلى جدول المنشورات. حاول لاحقاً.';
  if(e.status===401)return 'انتهت الجلسة أو تعذّر التحقق منها. سجّل الدخول مجدداً.';
  if(e.status===422||e.status===400)return 'تحقق من البريد وكلمة المرور ومن صحة البيانات المدخلة.';
  return 'تعذّر الاتصال بالخدمة. تحقق من الشبكة ثم أعد المحاولة.'
@@ -41,6 +42,14 @@ function leave(){
  try{data=JSON.parse(localStorage.getItem(KEY))||data}catch{}
  cleanSamples();el('identity').textContent='';el('session').hidden=true;el('intro').hidden=false;el('login').hidden=false;
  el('mail').value='';el('full').value='';el('search').value='';closeModal();go('feed')
+}
+async function logoutEverywhere77(){
+ if(!state||!confirm('إلغاء تجديد جلساتك على جميع الأجهزة؟ قد يبقى الوصول قائماً حتى انتهاء رمز الجلسة الحالي.'))return;
+ const n=version;
+ try{
+ await call('/auth/v1/logout?scope=global','POST',null,state.access);
+ if(n===version){leave();message('أُلغي تجديد الجلسات على جميع الأجهزة.')}
+ }catch{if(n===version)message('تعذر تأكيد الخروج من جميع الأجهزة. سجّل الدخول مجدداً ثم أعد المحاولة.')}
 }
 async function logout(){
  const access=state?.access;leave();message('تم تسجيل الخروج من هذا التبويب.');
@@ -255,6 +264,7 @@ el('signup').onclick=()=>{mode(!registration);message('')};
 el('login').onsubmit=async e=>{
  e.preventDefault();if(!valid||el('submitLogin').disabled)return;
  const email=el('mail').value.trim(),password=el('pass').value,display_name=el('full').value.trim();
+ if(registration&&Array.from(password).length<12)return message('اختر كلمة مرور من 12 محرفاً على الأقل.');
  if(registration&&display_name.includes('@'))return message('اختر اسم عرض دون بريد إلكتروني.');if(registration&&!display_name)return message('أدخل اسم العرض.');
  el('submitLogin').disabled=el('signup').disabled=true;message('جارٍ التحقق…');
  try{
@@ -535,3 +545,4 @@ function resume760(){
  el('txt760').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+el('resume760').innerText],{type:'text/plain;charset=utf-8'}));a.download='Elixir-CV.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 }
 start();
+
