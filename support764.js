@@ -63,6 +63,7 @@ const Support764=(()=>{
  const older=button(d,'رسائل أقدم',()=>load(true));older.hidden=true;
  const log=node(d,'div','جارٍ التحميل…','log764');log.setAttribute('role','log');
  const form=node(d,'form',''),label=node(form,'label',admin?'رد الإدارة':'رسالتك'),input=node(label,'textarea','');
+ if(!admin&&!post&&prefill==='delete77')input.value='أطلب حذف حسابي. يرجى توضيح ما سيُحذف وما سيُحتفظ به والتحقق من هويتي قبل التنفيذ.';
  input.rows=3;input.required=true;input.maxLength=2000;
  const question='مرحباً، ما سبب رفض هذا المنشور؟ وما التعديلات المطلوبة لإعادة تقديمه؟';
  const status=node(form,'div','');status.setAttribute('role','status');
