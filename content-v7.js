@@ -69,6 +69,11 @@ const Desk=(()=>{
    const found=valid.find(r=>r.id===focus);
    return '<div class="card between"><b>مادة مشتركة</b>'+button('back','كل المختارات')+'</div>'+(found?card(found):'<p role="status">'+html(msg||'المادة غير متاحة أو انتهى عرضها.')+'</p>')
   }
+  if(section==='feed'&&typeof activeKinds!=='undefined'){
+   const v=activeKinds.feed||'all';
+   const filtered=valid.filter(r=>feedMatch(v,r.kind,true)&&[r.title,r.summary,r.area,r.url].join(' ').toLowerCase().includes(q));
+   return '<div role="status">'+html(msg)+'</div>'+(filtered.length?'<h3>مختارات Elixir · '+filtered.length+'</h3>'+filtered.map(card).join(''):'');
+  }
   if(savedJobs)return '<h3>محفوظات المصادر الخارجية</h3><p role="status">'+html(msg)+'</p>'+items.map(card).join('');
   return (admin?'<details><summary>آخر جمع آلي بتوقيت دمشق</summary>'+logs+'</details>':'')+'<div class="card"><div class="between"><h3>'+(admin?'المعروض '+items.length+' من '+valid.length:'مختارات Elixir · '+items.length)+'</h3>'+button('refresh','تحديث')+'</div><div class="row">'+Object.entries(options).map(([v,l])=>button('view',l+' · '+valid.filter(r=>matches(r,v)).length,v,v===view)).join('')+'</div><div class="row">'+Object.entries({'':'كل الأقسام',...kinds}).filter(([v])=>!allowed||!v||allowed.includes(v)).map(([v,l])=>button('kind',l,v,v===kind)).join('')+'</div><p role="status">'+html(msg)+'</p></div>'+(items.map(card).join('')||(waiting||msg?'':'<section class="card">لا توجد مواد مطابقة حالياً.</section>'))
  }
