@@ -12,7 +12,7 @@ function directoryHTML(admin=false){
  const top='<section class="card"><div class="between"><h3>'+title+count+'</h3><button class="alt mini" onclick="loadDirectory()" '+(directoryState==='loading'?'disabled':'')+'>تحديث القائمة</button></div><p class="muted small">تأكيد البريد لا يعني توثيق المؤهل المهني. '+(admin?'تُحجب تفاصيل الملفات الخاصة.':'تظهر الملفات المتاحة للأعضاء وملفك الشخصي.')+'</p></section>';
  if(directoryState==='loading'||directoryState==='idle')return top+'<p role="status">جارٍ جلب الأعضاء…</p>';
  if(directoryState==='error')return top+'<div class="notice" role="alert">تعذّر تحميل الدليل. تأكد من تشغيل Elixir-Members.sql في مشروع التطبيق ومن اتصالك، ثم حدّث القائمة.</div>';
- return top+(rows.map(m=>'<article class="card"><div class="line"><div class="avatar">'+dirText(Array.from(m.display_name||'ع')[0])+'</div><div style="overflow-wrap:anywhere;min-width:0"><b>'+dirText(m.display_name)+'</b> '+(m.is_me?'<span class="pill">أنت</span>':'')+(m.hidden?' <span class="pill">خاص</span>':'')+'<div class="muted">'+dirText([m.profession,m.city].filter(Boolean).join(' · '))+'</div></div></div>'+(m.is_me&&!admin?'<button class="alt mini" onclick="openProfile()">تعديل ملفي</button>':'')+'</article>').join('')||'<p class="card">'+(query?'لم نجد اسماً أو اختصاصاً أو مدينة تطابق بحثك.':'لا توجد حسابات ظاهرة حالياً.')+'</p>')
+ return top+(rows.map(m=>'<article class="card"><div class="line"><div class="avatar">'+(typeof picture756==='function'?picture756(m.photo,m.display_name):dirText(Array.from(m.display_name||'ع')[0]))+'</div><div style="overflow-wrap:anywhere;min-width:0"><b>'+dirText(m.display_name)+'</b> '+(m.is_me?'<span class="pill">أنت</span>':'')+(m.hidden?' <span class="pill">خاص</span>':'')+'<div class="muted">'+dirText([m.profession,m.city].filter(Boolean).join(' · '))+'</div></div></div>'+(m.is_me&&!admin?'<button class="alt mini" onclick="openProfile()">تعديل ملفي</button>':'')+'</article>').join('')||'<p class="card">'+(query?'لم نجد اسماً أو اختصاصاً أو مدينة تطابق بحثك.':'لا توجد حسابات ظاهرة حالياً.')+'</p>')
 }
 function drawDirectory(){
  const a=!!document.getElementById('panel');
@@ -27,7 +27,7 @@ async function loadDirectory(){
  try{
   const result=[];
   for(let offset=0;;){
-   const path=memberPath+'?limit=100&offset='+offset;
+   const path=memberPath+(a?'':'_photo756')+'?limit=100&offset='+offset;
    const page=a?await request(path,'POST',{}):await api(path,'POST',{});
    if(seq!==directorySerial)return;
    if(!Array.isArray(page))throw Error('directory');
