@@ -227,7 +227,26 @@ function openProfile(){
  }catch(err){if(form===el('professional75')){el('professionalError').textContent=detailsSaved?'تم حفظ بيانات الملف، وتعذّر تأكيد تغيير الصورة. أعد الحفظ.':reason(err);if(el('photoFile')){el('photoFile').disabled=false;el('clearPic').disabled=false}}button.disabled=false}
  }
 }
+let challenge760='',request760=0;
+const gateRpc760=(op,args={})=>call('/rest/v1/rpc/elixir_gate760','POST',{op,args});
+async function newGate760(){
+ const seq=++request760,canvas=el('image760'),status=el('state760');
+ challenge760='';el('answer760').value='';status.textContent='جارٍ تجهيز الصورة…';
+ try{
+ const ctx=canvas.getContext('2d');ctx.clearRect(0,0,220,60);
+ const image=await gateRpc760('new');
+ if(seq!==request760||!registration)return;
+ ctx.fillStyle='#bad8d3';for(let i=0;i<110;i++)ctx.fillRect(Math.random()*219,Math.random()*59,2,2);
+ ctx.fillStyle='#064a46';for(const [x,y] of image.pixels)ctx.fillRect(x,y,5.5,5.5);
+ challenge760=image.id;status.textContent='صالح لخمس دقائق'
+ }catch(e){if(seq===request760)status.textContent=e.status===429?'انتظر خمس دقائق ثم أعد المحاولة.':'تعذّر تحميل الاختبار. اضغط تغيير الصورة.'}
+}
 function mode(signup){
+ if(el('gate760')){
+ el('gate760').disabled=el('gate760').hidden=!signup;
+ el('privacy760').checked=el('rules760').checked=false;
+ if(signup)newGate760();else{challenge760='';request760++;el('answer760').value=''}
+ }
  registration=signup;el('full').required=signup;el('nameBox').hidden=!signup;
  el('pass').autocomplete=signup?'new-password':'current-password';
  el('signup').textContent=signup?'لدي حساب بالفعل':'إنشاء حساب جديد';
@@ -240,11 +259,19 @@ el('login').onsubmit=async e=>{
  if(registration&&display_name.includes('@'))return message('اختر اسم عرض دون بريد إلكتروني.');if(registration&&!display_name)return message('أدخل اسم العرض.');
  el('submitLogin').disabled=el('signup').disabled=true;message('جارٍ التحقق…');
  try{
- const result=await call(registration?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',registration?{email,password,data:{display_name}}:{email,password});
+ let proof;
+ if(registration){
+ if(!el('privacy760')?.checked||!el('rules760')?.checked)return message('اقرأ السياستين وأكّد الموافقة للمتابعة.');
+ const answer=el('answer760').value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
+ if(!challenge760||!/^\d{6}$/.test(answer))return message('أدخل أرقام الصورة الستة، أو اضغط تغيير الصورة.');
+ proof=await gateRpc760('check',{id:challenge760,answer,email,policy:'7.6'});
+ if(!proof){newGate760();return message('رمز التحقق غير صحيح أو انتهت صلاحيته. جرّب الصورة الجديدة.')}
+ }
+ const result=await call(registration?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',registration?{email,password,data:{display_name,signup760:proof,policy760:"7.6"}}:{email,password});
  el('pass').value='';
  if(!result?.access_token){mode(false);return message('راجع بريدك لتأكيد الحساب. إن كان بريدك مؤكداً سجّل الدخول مباشرة.')}
  await enter(pack(result))
- }catch(err){message(reason(err))}
+ }catch(err){if(registration)newGate760();message(reason(err))}
  finally{el('submitLogin').disabled=el('signup').disabled=false}
 };
 let forms={},activeKinds={},loadProblem='';
@@ -465,4 +492,41 @@ const Chat=(()=>{
  return {reset,page,start,back,refresh,blocked,report,draft:v=>drafts.set(peer,v)}
 })();
 
+function resume760(){
+ if(!member)return;
+ const p=data.profile,join=(xs,sep=' | ')=>xs.filter(Boolean).join(sep);
+ const jobs=[...(p.jobs||[])].sort((a,b)=>(+b.from||0)-(+a.from||0)).map(r=>join([join([r.role,r.company,join([r.from,r.to],' – ')]),r.description],'\n'));
+ const studies=[join([p.degree,p.university,p.year]),...(p.studies||[]).map(r=>join([r.degree,r.school,r.year]))];
+ const fields=[
+ ['name','الاسم الكامل',p.name],['title','المسمى المستهدف',p.role],['city','المدينة والدولة',p.city],['email','البريد المهني',member.email],['phone','الهاتف مع رمز البلد',''],
+ ['summary','الملخص المهني',p.bio,'Professional Summary'],['work','الخبرة والتدريب العملي',join(jobs,'\n\n')||join([p.role,p.work]),'Professional Experience'],
+ ['edu','التعليم',join([...new Set(studies)],'\n'),'Education'],['lic','التراخيص المهنية والشهادات',p.training,'Licenses and Certifications'],
+ ['skills','المهارات الفنية',p.skills,'Technical Skills'],['lang','اللغات',p.languages,'Languages'],['job','وصف الوظيفة للمقارنة فقط','','Job description']];
+ const input=([k,label,v,long])=>'<label>'+label+(long?'<textarea dir="auto" maxlength="8000" rows="'+(k==='work'?7:3)+'" id="r760'+k+'">'+esc(v||'')+'</textarea>':'<input dir="auto" maxlength="180" id="r760'+k+'" value="'+esc(v||'')+'">')+'</label>';
+ modal('<section id="cv760"><div class="between"><h2>سيرتي الذاتية</h2><button class="alt" onclick="closeModal()">إغلاق</button></div><p>عدّل النسخة هنا ثم نزّلها قبل الإغلاق. تغييراتك محلية ومؤقتة. ابدأ بأحدث وظيفة، واكتب جهة العمل والفترة والإنجازات القابلة للقياس دون معلومات مرضى.</p><label>لغة العناوين واتجاه الصفحة (دون ترجمة النص)<select id="rl760"><option value="ar">العربية</option><option value="en">English</option></select></label>'+fields.map(input).join('')+'<div style="background:#edf8f5;padding:16px;border-radius:16px"><strong id="score760" aria-live="polite"></strong><progress id="bar760" max="100"></progress><p>مؤشر إرشادي لاختبار اكتمال النص وتوافقه مع أنظمة ATS، وليس احتمال القبول أو نتيجة فحص من شركة توظيف. تُحسب الجودة من 80 نقطة وتحوّل إلى نسبة عند غياب وصف كافٍ. للمطابقة 20 نقطة عند إدخال وصف كافٍ.</p><div id="advice760"></div></div><p>راجع البيانات واحذف أي عبارة لا تنطبق عليك. عند الطباعة اختر حفظ بصيغة PDF وعطّل رؤوس الصفحة وتذييلاتها.</p><button id="pdf760">طباعة / حفظ PDF</button> <button class="alt" id="txt760">تنزيل نص TXT</button><h3>معاينة السيرة</h3><article id="resume760"></article></section>');
+ const get=k=>el('r760'+k).value.trim(),cv=el('cv760');
+ const words=s=>[...new Set((s.toLowerCase().normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/[ً-ْ]/g,'').match(/[\p{L}\p{N}]+/gu)||[]).map(w=>w.replace(/^ال(?=.{3})/,'')).filter(w=>w.length>=3&&!/^\p{N}+$/u.test(w)&&!'the for and with from that are you our this will have must job years work required your who has في علي على الى الى عن هذا هذه لدى عمل او خبرة سنوات مطلوب شركة مجال ضمن يجب شرط للعمل تقديم قدرة'.split(' ').includes(w)))];
+ function draw(){
+ const en=el('rl760').value==='en',preview=el('resume760');
+ preview.dir=en?'ltr':'rtl';preview.lang=en?'en':'ar';preview.style.textAlign='start';
+ const line=s=>s?'<p>'+esc(s)+'</p>':'';
+ preview.innerHTML='<h1>'+esc(get('name'))+'</h1>'+line(get('title'))+line(join([get('city'),get('phone'),get('email')]))+
+ fields.slice(5,-1).map(([k,label,,english])=>get(k)?'<h2>'+(en?english:label)+'</h2>'+line(get(k)):'').join('');
+ const checks=[
+ [5,get('name').split(/\s+/).length>=2,'الاسم الكامل'],[5,get('title').length>=3,'المسمى المستهدف'],
+ [5,/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get('email')),'بريد صحيح الصيغة'],[5,/^[+()\d٠-٩ .-]+$/.test(get('phone'))&&get('phone').replace(/[^\d٠-٩]/g,'').length>=8,'رقم هاتف للتواصل'],
+ [10,get('summary').length>=65&&get('summary').length<=600,'ملخص من 65 إلى 600 حرف'],
+ [10,get('work').length>=65,'تفاصيل الخبرة أو التدريب العملي'],[5,/(?:19|20)\d{2}|[١٢][٠-٩]{3}/.test(get('work')),'تاريخ الخبرة'],
+ [5,/\d+\s*(?:%|٪|مرضى|وصفة|طلب|مريض|عبوة|موظف|patients|orders|prescriptions|staff|batches)/i.test(get('work')),'نتائج رقمية موثّقة عند توفرها'],
+ [10,get('edu').length>=12,'المؤهل والجهة المانحة'],[10,words(get('skills')).length>=4,'مهارات تخصصية متنوعة'],[5,get('lic').length>=5,'بيانات الترخيص أو الشهادات إن وجدت'],[5,get('lang').length>=3,'اللغات ومستوى الإتقان']];
+ const base=checks.reduce((a,[n,ok])=>a+(ok?n:0),0),keys=words(get('job')),have=new Set(words(fields.slice(1,-1).filter(([k])=>!['phone','email','city'].includes(k)).map(([k])=>get(k)).join(' '))),miss=keys.filter(k=>!have.has(k)),match=keys.length>=5;
+ const points=match?Math.round(20*(1-miss.length/keys.length)):0,score=match?base+points:Math.round(base*100/80);
+ el('score760').textContent=(match?'التوافق التقديري مع الوظيفة':'جاهزية السيرة العامة')+' · '+score+'%';
+ el('bar760').value=score;
+ el('advice760').innerHTML='الاكتمال '+base+'/80'+(match?' · تطابق الكلمات '+points+'/20 ('+(keys.length-miss.length)+' من '+keys.length+')'+(miss.length?'<p>كلمات غير موجودة، أضف ما يطابق خبرتك فقط — '+esc(miss.slice(0,16).join('، '))+'</p>':''):' · أدخل وصفاً يحوي خمس كلمات دالّة مختلفة على الأقل لتفعيل المطابقة.')+'<ul>'+checks.filter(c=>!c[1]).map(([n,,l])=>'<li>'+l+' (+'+n+')</li>').join('')+'</ul>'
+ }
+ cv.oninput=()=>{cv.dataset.dirty="yes";draw()};el('rl760').onchange=draw;draw();
+ el('pdf760').onclick=()=>window.print();
+ el('txt760').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+el('resume760').innerText],{type:'text/plain;charset=utf-8'}));a.download='Elixir-CV.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+}
 start();
