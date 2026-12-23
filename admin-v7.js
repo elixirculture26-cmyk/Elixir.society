@@ -8,14 +8,25 @@ async function request(path,method='GET',body,auth=token){
  const headers={apikey:cfg.publishableKey,'Content-Type':'application/json'};
  if(auth)headers.Authorization='Bearer '+auth;
  if(method==='PATCH')headers.Prefer='return=representation';
- const r=await fetch(cfg.url.replace(/\/$/,'')+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});
+ const r=await fetch(cfg.url.replace(/\/$/,'')+path,{method,headers,redirect:'error',credentials:'omit',body:body?JSON.stringify(body):undefined,cache:'no-store'});
  const t=await r.text();if(!r.ok){const e=Error(String(r.status));try{e.reason=JSON.parse(t).error_code}catch{}throw e}
  return t?JSON.parse(t):null;
 }
 function resetSession(){Support764.reset();Feeds760.reset();chatDesk759.reset();if(byId('memberCount')){byId('memberCount').textContent='…';byId('sourceCount').textContent='…'}Service75.reset();Desk.reset();resetAudit();queue=[];for(const id of ["queueSearch","sectionFilter","statusFilter"])byId(id).value="";resetDirectory();byId("adminDirectory").replaceChildren();byId("adminSearch").value="";
- epoch++;token='';byId('items').replaceChildren();byId('login').hidden=false;byId('session').hidden=true;
+ epoch++;token='';byId('identity').textContent='';byId('mail').value='';byId('items').replaceChildren();byId('login').hidden=false;byId('session').hidden=true;
  if(adminPage)byId('panel').hidden=true;
 }
+let lastActivity77=0;
+function checkIdle77(event){
+ if(!token)return;
+ if(Date.now()-lastActivity77>=1800000){
+ void logout();
+ location.replace(location.pathname);
+ }else if(event?.isTrusted)lastActivity77=Date.now();
+}
+for(const kind of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(kind,checkIdle77,true);
+document.addEventListener('visibilitychange',()=>checkIdle77());
+setInterval(checkIdle77,15000);
 async function logout(){
  const old=token;resetSession();msg('انتهت الجلسة على هذا الجهاز.');
  if(old)await request('/auth/v1/logout?scope=local','POST',null,old).catch(()=>{});
@@ -39,7 +50,7 @@ byId('login').onsubmit=async e=>{
  if(!roles.length||roles[0].user_id!==result.user.id){msg('هذا الحساب لا يملك صلاحية الإدارة.');return}
  byId('panel').hidden=false;
  }
- token=result.access_token;byId('login').hidden=true;byId('session').hidden=false;
+ lastActivity77=Date.now();token=result.access_token;byId('login').hidden=true;byId('session').hidden=false;
  byId('identity').textContent=email;msg('');Service75.start();chatDesk759.start();Support764.start();loadDirectory();showPosts('sources');await reloadPosts();
  }catch(e){if(seq===epoch)msg(e.reason==='invalid_credentials'?'تحقق من البريد وكلمة المرور أو اختر «نسيت كلمة المرور؟».':e.reason==='email_not_confirmed'?'أكّد بريدك الإلكتروني أولاً.':e.message==='429'?'انتظر قليلاً قبل المحاولة مجدداً.':'تعذّر الاتصال بخدمة الدخول. أعد المحاولة.')}
 };
@@ -190,3 +201,4 @@ const Feeds760=(()=>{
  };
  return {reset,load,clear}
 })();
+
