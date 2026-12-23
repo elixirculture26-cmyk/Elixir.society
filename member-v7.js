@@ -140,7 +140,7 @@ async function enter(session,confirmed=false){
  data.profile.city=String(md.elixir_city??(data.profile.city==='سوريا'?'':data.profile.city));
  data.profile.privacy=md.elixir_visibility==='private'?'private':'members';
  el('login').hidden=true;el('intro').hidden=true;el('session').hidden=false;welcome();
- message(confirmed?'تم تأكيد بريدك وتسجيل دخولك بنجاح.':'');loadPicture();
+ message(confirmed?'تم تأكيد بريدك وتسجيل دخولك بنجاح.':'');loadPicture();Chat.refresh();
  if(!user.user_metadata?.display_name)el('feedback').textContent+=' اختر اسم العرض من «ملفي المهني» قبل النشر.';
  el('search').value='';el('main').replaceChildren();const shared=new URLSearchParams(location.hash.slice(1)).get('item');
  if(shared&&/^[a-f0-9-]{36}$/.test(shared)){history.replaceState(null,'',location.pathname);Desk.focusItem(shared);go('discover')}else go('feed');syncJobs()
@@ -248,7 +248,7 @@ el('login').onsubmit=async e=>{
  finally{el('submitLogin').disabled=el('signup').disabled=false}
 };
 let forms={},activeKinds={},loadProblem='';
-function clearForms(){Desk.reset();clearJobs();forms={};activeKinds={};loadProblem=''}
+function clearForms(){if(typeof Chat!=='undefined')Chat.reset();Desk.reset();clearJobs();forms={};activeKinds={};loadProblem=''}
 const inputs={jobs:['عنوان الفرصة','المؤسسة','المحافظة'],research:['عنوان البحث','الباحث','المجال'],orgs:['اسم المؤسسة','المحافظة'],courses:['عنوان الفعالية','الجهة المنظمة','الموعد'],ads:['عنوان الإعلان','الجهة المعلنة']};
 function formFor(k){return forms[k]??={route_code:Object.keys(sections[k][1])[0],body:'',fields:[]}}
 function refreshCommunity(){
@@ -257,6 +257,11 @@ function refreshCommunity(){
  if(tab==='saved')syncJobs();if(tab==='saved'||Object.hasOwn(sections,tab))reloadPosts();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member)refreshCommunity()});
+function feedMatch(v,code,external=false){
+ if(!v||v==='all')return true;
+ if(external)return (v==='general'&&['news','org'].includes(code))||(v==='science'&&['science','research'].includes(code));
+ return v===code||(v==='science'&&routeOf(code).key==='research')||(v==='general'&&routeOf(code).key==='orgs');
+}
 function memberFeed(){
  const jobTop=tab==='jobs'?'<div id="jobTabs">'+jobNav()+'</div>':'';
  if(tab==='jobs'&&['agenda','alerts','sent','inbox'].includes(jobView))return jobTop+'<div id="jobPanel">'+jobPanel()+'</div>';
@@ -264,7 +269,7 @@ function memberFeed(){
  const [name,types]=sections[tab],f=formFor(tab);
  const options=Object.entries(types).map(([v,label])=>'<option value="'+v+'" '+(f.route_code===v?'selected':'')+'>'+label+'</option>').join('');
  const extras=(inputs[tab]||[]).map((label,i)=>'<label>'+label+'<input maxlength="120" oninput="formFor(tab).fields['+i+']=this.value" value="'+esc(f.fields[i]||'')+'"></label>').join('');
- const buttons=Object.entries({'all':'الكل',...types}).map(([code,l])=>'<button class="mini '+((activeKinds[tab]||'all')===code?'':'alt')+'" onclick="filterKind(\''+code+'\')">'+l+'</button>').join('');
+ const buttons=Object.entries({'all':'الكل',...types}).map(([code,l])=>'<button aria-pressed="'+((activeKinds[tab]||'all')===code)+'" class="mini '+((activeKinds[tab]||'all')===code?'':'alt')+'" onclick="filterKind(\''+code+'\')">'+l+'</button>').join('');
  const external=['feed','jobs','research','courses','orgs'].includes(tab)?'<div id="externalContent">'+Desk.page()+'</div>':'';
  const form='<section class="card postform"><div class="between"><h3>'+name+'</h3><button class="alt mini" onclick="openProfile()">'+esc(data.profile.name)+' · تعديل</button></div>'+
  (tab==='ads'?'<p class="notice">للإعلانات المهنية والمؤسسية فقط. لا تُرسل ترويجاً دوائياً أو بيانات مرضى.</p>':'')+
@@ -273,13 +278,14 @@ function memberFeed(){
  '<div class="dest">وجهة النشر · '+routeOf(f.route_code).text+'</div>'+extras+(tab==='jobs'?phoneField('jobPhone',f.phone||'')+timeEditor(f):'')+
  '<label>التفاصيل<textarea id="newPost" maxlength="3000" oninput="formFor(tab).body=this.value" placeholder="اكتب تفاصيل الطلب دون معلومات حساسة…">'+esc(f.body)+'</textarea></label><button id="sendShared" onclick="submitShared()" '+(busy?'disabled':'')+'>إرسال للمراجعة</button><div id="postInfo" role="status">'+esc(f.info||loadProblem)+'</div><p class="muted small">يظهر الطلب في هذا القسم للأعضاء بعد اعتماد الإدارة.</p></section>';
  const compose='<details class="card" '+(f.body||f.fields.some(Boolean)?'open':'')+'><summary>＋ إضافة منشور في '+name+'</summary>'+form+'</details>';
+ if(tab==='feed')return compose+'<div class="between"><h3>آخر المنشورات</h3><button class="alt mini" onclick="refreshCommunity()">تحديث</button></div><div id="feedFilters">'+buttons+'</div><div id="items"></div>'+external;
  return jobTop+compose+'<div class="between"><h3>منشورات الأعضاء · '+name+'</h3><button class="alt mini" onclick="refreshCommunity()">تحديث</button></div><div class="row">'+buttons+'</div><div id="items"></div>'+external
 }
-function filterKind(code){activeKinds[tab]=code;if(tab==='groups'&&code!=='all')formFor(tab).route_code=code;render()}
+function filterKind(code){activeKinds[tab]=code;if(tab==='feed'&&!formFor(tab).body.trim())formFor(tab).route_code=code==='all'?'general':code;if(tab==='groups'&&code!=='all')formFor(tab).route_code=code;render()}
 function paintPosts(){
  const root=el('items');if(!root||!member||(tab!=='saved'&&!Object.hasOwn(sections,tab)))return;
  const labels={pending:'بانتظار المراجعة',approved:'منشور',rejected:'مرفوض'};
- const visible=tab==='saved'?posts.filter(p=>p.status==='approved'&&routeOf(p.route_code).key==='jobs'&&jobState?.saved.includes(p.id)):posts.filter(p=>(tab!=='jobs'||jobView!=='saved'||(p.status==='approved'&&jobState?.saved.includes(p.id)))&&(routeOf(p.route_code).key===tab||(tab==='feed'&&p.status==='approved'))&&(!activeKinds[tab]||activeKinds[tab]==='all'||activeKinds[tab]===p.route_code));
+ const visible=tab==='saved'?posts.filter(p=>p.status==='approved'&&routeOf(p.route_code).key==='jobs'&&jobState?.saved.includes(p.id)):posts.filter(p=>(tab!=='jobs'||jobView!=='saved'||(p.status==='approved'&&jobState?.saved.includes(p.id)))&&(routeOf(p.route_code).key===tab||(tab==='feed'&&p.status==='approved'))&&(tab==='feed'?feedMatch(activeKinds.feed,p.route_code):!activeKinds[tab]||activeKinds[tab]==='all'||activeKinds[tab]===p.route_code));
  root.innerHTML=matching(visible,(p,q)=>find(q,p.author,p.body,routeOf(p.route_code).text)).map(p=>{
  const id=String(p.id);let actions='';
  if(/^[a-f0-9-]{36}$/i.test(id)&&p.status==='approved'){
@@ -287,7 +293,7 @@ function paintPosts(){
  actions+='<button class="alt mini" onclick="Service75.showForm(&quot;report&quot;,&quot;post&quot;,&quot;'+id+'&quot;)">إبلاغ</button>'
  }
  return '<article class="card"><div class="between">'+chip(routeOf(p.route_code).text)+chip(labels[p.status]||'قيد التحقق')+'</div>'+((tab==='jobs'||tab==='saved')?period(slotFor(id)):'')+'<p style="white-space:pre-wrap">'+esc(p.body)+'</p><div class="between"><b>'+esc(p.author)+'</b><small>'+esc(new Date(p.created_at).toLocaleString('ar-SY'))+'</small></div>'+actions+'</article>'
- }).join('')||(tab==='saved'?esc(jobIssue||loadProblem||(jobState?'لا توجد فرص أعضاء محفوظة مطابقة.':'جارٍ تحميل المحفوظات…')):el('externalContent')?'':'<div class="card">لا توجد منشورات مطابقة في هذا القسم.</div>')
+ }).join('')||(tab==='saved'?esc(jobIssue||loadProblem||(jobState?'لا توجد فرص أعضاء محفوظة مطابقة.':'جارٍ تحميل المحفوظات…')):tab==='feed'?'<div class="card muted '+(loadProblem?'':'empty757')+'" role="status">'+esc(loadProblem||('لا توجد منشورات مطابقة ضمن «'+(sections.feed[1][activeKinds.feed]||'الكل')+'».'))+'</div>':el('externalContent')?'':'<div class="card">لا توجد منشورات مطابقة في هذا القسم.</div>')
 }
 const fields='id,author,body,status,created_at,route_code';
 async function reloadPosts(){
@@ -350,4 +356,82 @@ window.addEventListener('hashchange',()=>{
   el('search').value='';Desk.focusItem(id);go('discover')
  }
 });
+const Chat=(()=>{
+ let peer='',name='',items=[],generation=0,serial=0,history=[],older=false,drafts=new Map(),sending=new Set(),pending=new Map(),inboxLoaded=false;
+ const rpc=(op,args={})=>api('/rest/v1/rpc/elixir_chat757','POST',{op,args});
+ function reset(){generation++;serial++;peer=name='';items=[];history=[];older=inboxLoaded=false;drafts.clear();sending.clear();pending.clear();badge()}
+ function badge(){
+ const total=items.reduce((sum,r)=>sum+Number(r.unread),0),b=el('unread757');
+ if(b){b.hidden=!total;b.textContent='الرسائل غير المقروءة · '+total}
+ }
+ function start(id){
+ const p=membersList.find(m=>m.contact===id)||items.find(m=>m.peer===id);
+ if(!p)return;
+ peer=id;name=p.display_name||p.name||'عضو';history=[];older=false;go('messages')
+ }
+ function back(){peer=name='';history=[];older=false;go('messages')}
+ const stamp=t=>esc(new Date(t).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Damascus'}));
+ function inbox(){
+ const q=el('search').value.trim().toLowerCase();
+ return items.map(r=>[r,[r.name,r.preview].join(' ').toLowerCase()]).filter(([,s])=>s.includes(q)).map(([r])=>'<button class="thread757" onclick="Chat.start(&quot;'+r.peer+'&quot;)"><b>'+esc(r.name||'عضو')+'</b> '+(r.unread?'<span class="pill">'+Number(r.unread)+' جديدة</span>':'')+'<small>'+stamp(r.sent)+'</small><div>'+esc(r.preview)+'</div></button>').join('')||(!inboxLoaded?'جارٍ تحميل المحادثات…':q?'لا توجد محادثة مطابقة.':'لا توجد محادثات بعد. اختر عضواً من الدليل لبدء محادثة.')
+ }
+ function page(){
+ const header='<div class="between"><h3>'+esc(peer?name:'الرسائل المهنية')+'</h3>'+(peer?'<button class="alt mini" onclick="Chat.back()">كل المحادثات</button>':'<button onclick="go(&quot;people&quot;)">＋ مراسلة عضو</button>')+'</div>';
+ return '<section class="card dm757">'+header+'<p class="muted small">محادثات بين عضوين. تجنّب مشاركة بيانات المرضى والمعلومات الحساسة.</p><div id="dmError" role="status"></div>'+
+ (!peer?'<div id="dmInbox">'+inbox()+'</div>':'<div class="between"><button id="dmOld" hidden class="alt mini" onclick="Chat.refresh(true)">رسائل أقدم</button><button id="dmBlock" class="alt mini" hidden></button></div><div id="dmLines" role="log">جارٍ التحميل…</div><div id="dmInfo"></div><form id="dmForm" hidden><label>رسالتك<textarea required maxlength="2000" rows="3" id="dmBody" placeholder="اكتب رسالة…" oninput="Chat.draft(this.value)">'+esc(drafts.get(peer)||'')+'</textarea></label><button type="submit">إرسال</button></form>')+'<button class="alt mini" onclick="Chat.refresh()">تحديث الرسائل</button></section>'
+ }
+ async function refresh(past=false){
+ if(!member||document.hidden)return;
+ const seq=++serial,id=peer,inChat=tab==='messages',box=el('dmLines');
+ try{
+ const list=await rpc('inbox');
+ if(seq!==serial||!member)return;
+ if(!Array.isArray(list))throw Error();
+ items=list;inboxLoaded=true;badge();
+ if(!inChat||tab!=='messages'||id!==peer)return;
+ if(!id){el('dmInbox').innerHTML=inbox();el('dmError').textContent='';return}
+ if(!box||box!==el('dmLines'))return;
+ const t=await rpc('thread',{peer:id,before:past?history[0]?.id:null});
+ if(seq!==serial||id!==peer||tab!=='messages'||box!==el('dmLines'))return;
+ if(past||!history.length||history[0].id>=t.rows[0]?.id)older=t.rows.length===50;
+ if(!past&&history.length&&t.rows.length&&!history.some(m=>m.id===t.rows[0].id)){history=[];older=t.rows.length===50}
+ history=Array.from(new Map([...history,...t.rows].map(m=>[m.id,m])).values()).sort((a,b)=>a.id-b.id);
+ const end=box.scrollHeight-box.scrollTop-box.clientHeight<48,prev=box.scrollHeight;
+ const lines=history.map(m=>'<div class="bubble757 '+(m.mine?'mine':'')+'"><b>'+esc(m.mine?'أنت':name)+'</b><div dir="auto">'+esc(m.body)+'</div><small>'+stamp(m.sent)+(m.mine?(m.seen?' · قُرئت':' · أُرسلت'):'')+'</small></div>').join('')||'ابدأ المحادثة برسالة مهنية.';
+ if(box.lastLines!==lines){box.innerHTML=lines;if(past)box.scrollTop+=box.scrollHeight-prev;else if(end||!box.lastLines)box.scrollTop=box.scrollHeight;box.lastLines=lines}
+ el('dmOld').hidden=!older;
+ const form=el('dmForm'),b=el('dmBlock');
+ form.hidden=!t.allowed;form.onsubmit=send;form.querySelector('button').disabled=sending.has(id);
+ b.hidden=false;b.textContent=t.blocked?'إلغاء الحظر':'حظر العضو';
+ b.onclick=async()=>{if(!confirm(b.textContent+'؟'))return;b.disabled=true;try{await rpc(t.blocked?'unblock':'block',{peer:id});await refresh()}catch{notify('تعذّر تحديث الحظر.')}finally{b.disabled=false}};
+ el('dmInfo').textContent=t.allowed?'':t.blocked?'حظرت هذا العضو.':data.profile.privacy==='private'?'فعّل ظهور ملفك للأعضاء للمراسلة.':'المراسلة غير متاحة حالياً.';
+ el('dmError').textContent='';
+ if(!past&&!document.hidden&&document.hasFocus()&&box.getBoundingClientRect().top<window.innerHeight&&box.getBoundingClientRect().bottom>0&&box.scrollHeight-box.scrollTop-box.clientHeight<48&&history.some(m=>!m.mine&&!m.seen)){
+ const through=history.at(-1).id;
+ await rpc('read',{peer:id,through});
+ if(seq!==serial)return;
+ history.forEach(m=>{if(!m.mine)m.seen=true});
+ const r=items.find(r=>r.peer===id);if(r){r.unread=0;badge()}
+ }
+ }catch{if(seq===serial&&el('dmError'))el('dmError').textContent='تعذّر تحديث المحادثات. تحقق من الاتصال ثم أعد المحاولة.'}
+ }
+ async function send(e){
+ e.preventDefault();const id=peer,g=generation,field=el('dmBody'),body=field.value.trim(),btn=e.currentTarget.querySelector('button');
+ if(!body||!id||sending.has(id))return;
+ const last=pending.get(id),nonce=last?.body===body?last.nonce:crypto.randomUUID();
+ pending.set(id,{body,nonce});sending.add(id);btn.disabled=true;
+ try{
+ if(await rpc('send',{peer:id,body,nonce})!==true)throw Error();
+ if(g!==generation)return;
+ pending.delete(id);
+ if(drafts.get(id)?.trim()===body){drafts.delete(id);if(peer===id&&el('dmBody'))el('dmBody').value=''}
+ if(peer===id&&el('dmLines'))el('dmLines').lastLines=null;
+ }catch(err){if(g===generation)notify(err.status===429?'انتظر دقيقة قبل إعادة المحاولة.':'تعذّر تأكيد الإرسال. احتفظنا بمسودتك حتى تعيد المحاولة.')}
+ finally{if(g===generation){sending.delete(id);btn.disabled=false;refresh()}}
+ }
+ window.setInterval(()=>{if(member&&!document.hidden)refresh()},15000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ return {reset,page,start,back,refresh,draft:v=>drafts.set(peer,v)}
+})();
+
 start();
