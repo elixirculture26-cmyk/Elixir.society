@@ -76,6 +76,7 @@ async function enter(session,confirmed=false){
  cleanSamples();clearForms();data.profile.name=String(user.user_metadata?.display_name||'عضو Elixir');data.profile.verified=false;
  const md=user.user_metadata||{};
  for(const [k,[,size]] of Object.entries(extra75)){const v=md.elixir_profile75?.[k];if(typeof v==='string')data.profile[k]=v.slice(0,size)}
+ for(const key of Object.keys(histories))data.profile[key]=profileRows(key,md.elixir_profile75?.[key]);
  data.profile.role=String(md.elixir_profession??(data.profile.role==='معاينة'?'عضو':data.profile.role));
  data.profile.city=String(md.elixir_city??(data.profile.city==='سوريا'?'':data.profile.city));
  data.profile.privacy=md.elixir_visibility==='private'?'private':'members';
@@ -86,20 +87,66 @@ async function enter(session,confirmed=false){
  if(shared&&/^[a-f0-9-]{36}$/.test(shared)){history.replaceState(null,'',location.pathname);Desk.focusItem(shared);go('discover')}else go('feed');syncJobs()
 }
 const extra75={bio:['نبذة مهنية',480],skills:['المهارات والتقنيات',260],sector:['مجال العمل',70],experience:['سنوات الخبرة',2],degree:['المؤهل والاختصاص',100],university:['الجامعة',90],year:['سنة التخرج',4],languages:['اللغات',90],work:['جهة العمل الحالية',100],availability:['الدوام المناسب',90],interest:['الفرص التي تبحث عنها',160],training:['الدورات والشهادات',220]};
+const histories={
+ jobs:{label:'خبرة',fields:{role:['المسمى الوظيفي',80],company:['جهة العمل',100],from:['سنة البدء',4],to:['سنة الانتهاء (اتركها فارغة للعمل الحالي)',4],description:['المهام والإنجازات',240]}},
+ studies:{label:'مؤهل',fields:{degree:['المؤهل والاختصاص',100],school:['الجامعة أو الجهة المانحة',90],year:['سنة التخرج (اختياري)',4]}}
+};
+function profileRows(key,source){
+ if(!Array.isArray(source))return [];
+ return source.map(row=>Object.fromEntries(Object.entries(histories[key].fields).map(([k,[,max]])=>{
+ const v=row?.[k];return [k,typeof v==='string'?v.trim().slice(0,max):''];
+ }))).filter(row=>Object.values(row).some(Boolean));
+}
 function openProfile(){
  if(!member)return;
  const p=data.profile;
- const field=(id,label,v,size,type='text')=>'<label>'+label+(size>120?'<textarea rows="3"':'<input type="'+type+'" value="'+esc(v||'')+'"')+' id="'+id+'" maxlength="'+size+'" '+(id==='pName'?'required ':'')+(type==='number'?'min="'+(id==='pyear'?1900:0)+'" max="'+(id==='pyear'?new Date().getFullYear():90)+'" ':'')+'>'+(size>120?esc(v||'')+'</textarea>':'')+'</label>';
+ const field=(id,label,v,size,type='text')=>'<label>'+label+(size>120?'<textarea rows="3"':'<input type="'+type+'" value="'+esc(v||'')+'"')+' id="'+id+'" maxlength="'+size+'" '+(id==='pName'?'required ':'')+(type==='number'?'min="'+((id==='pyear'||/^cv/.test(id))?1900:0)+'" max="'+((id==='pyear'||/^cv/.test(id))?new Date().getFullYear():90)+'" ':'')+'>'+(size>120?esc(v||'')+'</textarea>':'')+'</label>';
  const extra=k=>field('p'+k,extra75[k][0],p[k],extra75[k][1],['year','experience'].includes(k)?'number':'text');
- const group=(title,body)=>'<fieldset><legend>'+title+'</legend><div class="pair75">'+body+'</div></fieldset>';
+ let serial=0;
+ function rowHtml(key,row={}){
+  const {label,fields}=histories[key],prefix='cv'+(++serial)+'_';
+  const inputs=Object.entries(fields).map(([k,[caption,size]])=>field(prefix+k,caption,row[k],size,size===4?'number':'text')).join('');
+  return '<fieldset data-prefix="'+prefix+'"><legend>'+label+' إضافي'+(key==='jobs'?'ة':'')+'</legend><div class="pair75">'+inputs+'</div><button type="button" class="alt" data-remove="'+key+'">إزالة ال'+label+'</button></fieldset>';
+ }
+ function more(key){
+  return '<div id="rows_'+key+'">'+profileRows(key,p[key]).map(row=>rowHtml(key,row)).join('')+'</div><button type="button" data-add="'+key+'" aria-controls="rows_'+key+'">＋ إضافة '+histories[key].label+'</button>';
+ }
+ const group=(title,body,after='')=>'<fieldset><legend>'+title+'</legend><div class="pair75">'+body+'</div>'+after+'</fieldset>';
  modal('<form class="profile75" id="professional75"><h3>تعديل الملف المهني</h3><p>يمكنك ترك الحقول الاختيارية فارغة. لا تُدخل بيانات مرضى أو أرقام وثائق.</p>'+
  group('الهوية المهنية',field('pName','الاسم المهني *',p.name,80)+field('pRole','المسمى المهني',p.role,80)+field('pCity','المحافظة',p.city,60)+'<label>ظهور أول ثلاثة حقول في الدليل<select id="pPrivacy"><option value="members">للأعضاء</option><option value="private" '+(p.privacy==='private'?'selected':'')+'>خاص</option></select></label>')+
  '<small>التفاصيل التالية تُحفظ في حسابك ولا تُعرض في دليل الأعضاء. اسم صاحب المنشور يظهر على منشوراته.</small>'+extra('bio')+
- group('الخبرة والعمل',extra('sector')+extra('experience')+extra('work')+extra('availability'))+extra('interest')+
- group('الدراسة والمؤهلات',extra('degree')+extra('university')+extra('year')+extra('languages'))+extra('skills')+extra('training')+
- '<div class="bar75"><span role="alert" id="professionalError"></span><button>حفظ الملف</button> <button type="button" class="alt" onclick="closeModal()">إلغاء</button></div></form>');
+ group('الخبرة والعمل',extra('sector')+extra('experience')+extra('work')+extra('availability'),more('jobs'))+extra('interest')+
+ group('الدراسة والمؤهلات',extra('degree')+extra('university')+extra('year')+extra('languages'),more('studies'))+extra('skills')+extra('training')+
+ '<div class="bar75"><span role="alert" id="professionalError"></span><button type="submit">حفظ الملف</button> <button type="button" class="alt" onclick="closeModal()">إلغاء</button></div></form>');
+ const editor=el('professional75');
+ editor.onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const {add,remove}=b.dataset;
+  if(add){
+   const list=el('rows_'+add);
+   list.insertAdjacentHTML('beforeend',rowHtml(add));
+   list.lastElementChild.querySelector('input').focus();
+  }else if(remove){
+   const block=b.closest('fieldset');
+   if([...block.querySelectorAll('input,textarea')].some(i=>i.value.trim())&&!confirm('إزالة هذه البيانات عند حفظ الملف؟'))return;
+   block.remove();editor.querySelector('[data-add="'+remove+'"]').focus();
+  }
+ };
  el('professional75').onsubmit=async e=>{
- e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),x=Object.fromEntries(Object.keys(extra75).map(k=>[k,el('p'+k).value.trim()]));
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector('[type=submit]'),x=Object.fromEntries(Object.keys(extra75).map(k=>[k,el('p'+k).value.trim()]));
+ for(const [key,{fields}] of Object.entries(histories)){
+  const rows=[];
+  for(const block of el('rows_'+key).children){
+   const prefix=block.dataset.prefix;
+   const row=Object.fromEntries(Object.keys(fields).map(k=>[k,el(prefix+k).value.trim()]));
+   if(row.from&&row.to&&Number(row.to)<Number(row.from)){
+    el('professionalError').textContent='سنة نهاية الخبرة تسبق سنة البدء. راجع التاريخين.';el(prefix+'to').focus();return;
+   }
+   rows.push(row);
+  }
+  x[key]=profileRows(key,rows);
+ }
  const name=el('pName').value.trim(),role=el('pRole').value.trim(),city=el('pCity').value.trim(),privacy=el('pPrivacy').value;
  if(!name||name.includes('@')||name==='عضو Elixir'){el('professionalError').textContent='أدخل اسماً مهنياً صالحاً.';return}
  const n=version;button.disabled=true;
