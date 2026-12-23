@@ -362,6 +362,7 @@ const Chat=(()=>{
  function reset(){generation++;serial++;peer=name='';items=[];history=[];older=inboxLoaded=false;drafts.clear();sending.clear();pending.clear();badge()}
  function badge(){
  const total=items.reduce((sum,r)=>sum+Number(r.unread),0),b=el('unread757');
+ if(typeof setMailBadge==='function')setMailBadge(total);
  if(b){b.hidden=!total;b.textContent='الرسائل غير المقروءة · '+total}
  }
  function start(id){
