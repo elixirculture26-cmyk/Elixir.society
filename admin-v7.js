@@ -12,7 +12,7 @@ async function request(path,method='GET',body,auth=token){
  const t=await r.text();if(!r.ok){const e=Error(String(r.status));try{e.reason=JSON.parse(t).error_code}catch{}throw e}
  return t?JSON.parse(t):null;
 }
-function resetSession(){Service75.reset();Desk.reset();resetAudit();queue=[];for(const id of ["queueSearch","sectionFilter","statusFilter"])byId(id).value="";resetDirectory();byId("adminDirectory").replaceChildren();byId("adminSearch").value="";
+function resetSession(){if(byId('memberCount')){byId('memberCount').textContent='…';byId('sourceCount').textContent='…'}Service75.reset();Desk.reset();resetAudit();queue=[];for(const id of ["queueSearch","sectionFilter","statusFilter"])byId(id).value="";resetDirectory();byId("adminDirectory").replaceChildren();byId("adminSearch").value="";
  epoch++;token='';byId('items').replaceChildren();byId('login').hidden=false;byId('session').hidden=true;
  if(adminPage)byId('panel').hidden=true;
 }
@@ -40,17 +40,19 @@ byId('login').onsubmit=async e=>{
  byId('panel').hidden=false;
  }
  token=result.access_token;byId('login').hidden=true;byId('session').hidden=false;
- byId('identity').textContent=email;msg('');Service75.start();loadDirectory();await reloadPosts();
+ byId('identity').textContent=email;msg('');Service75.start();loadDirectory();showPosts('sources');await reloadPosts();
  }catch(e){if(seq===epoch)msg(e.reason==='invalid_credentials'?'تحقق من البريد وكلمة المرور أو اختر «نسيت كلمة المرور؟».':e.reason==='email_not_confirmed'?'أكّد بريدك الإلكتروني أولاً.':e.message==='429'?'انتظر قليلاً قبل المحاولة مجدداً.':'تعذّر الاتصال بخدمة الدخول. أعد المحاولة.')}
 };
 const labels={pending:'بانتظار المراجعة',approved:'منشور',rejected:'مرفوض'};
 let queue=[],requestNumber=0;
 async function reloadPosts(){
  const seq=epoch,c=++requestNumber;if(!token)return;
+ Desk.load();
  try{
  const rows=await fetchAllPosts(path=>request(path));
  if(seq!==epoch||c!==requestNumber)return;
  await auditLoad();if(seq!==epoch||c!==requestNumber)return;
+ if(byId('memberCount'))byId('memberCount').textContent='الإجمالي '+rows.length;
  queue=rows.sort((a,b)=>Number(b.status==='pending')-Number(a.status==='pending'));
  for(const k in labels)byId(k).textContent=rows.filter(x=>x.status===k).length;
  paintQueue();
@@ -83,3 +85,14 @@ function paintQueue(){
 }
 if(!ready){byId('login').hidden=true;msg(adminPage?'الإدارة مقفلة حتى إعداد Supabase وتعيين المدير.':'المعاينة محلية. يتاح تسجيل الدخول والنشر المشترك بعد إعداد Supabase.')}
 window.addEventListener('pagehide',()=>{if(token)resetSession()});
+
+function showPosts(which){
+ if(!byId('sourcesPane'))return;
+ for(const id of ['sources','members']){
+  const active=which===id;
+  byId(id+'Pane').hidden=!active;
+  const btn=byId(id+'Button');
+  btn.classList.toggle('alt',!active);
+  btn.setAttribute('aria-pressed',String(active));
+ }
+}
