@@ -81,7 +81,8 @@ async function enter(session,confirmed=false){
  el('login').hidden=true;el('intro').hidden=true;el('session').hidden=false;welcome();
  message(confirmed?'تم تأكيد بريدك وتسجيل دخولك بنجاح.':'تم تسجيل الدخول.');
  if(!user.user_metadata?.display_name)el('feedback').textContent+=' اختر اسم العرض من «ملفي المهني» قبل النشر.';
- el('search').value='';el('main').replaceChildren();go('feed');syncJobs()
+ el('search').value='';el('main').replaceChildren();const shared=new URLSearchParams(location.hash.slice(1)).get('item');
+ if(shared&&/^[a-f0-9-]{36}$/.test(shared)){history.replaceState(null,'',location.pathname);Desk.focusItem(shared);go('discover')}else go('feed');syncJobs()
 }
 async function saveName(){
  const n=version,display_name=el('pName').value.trim();
@@ -116,7 +117,7 @@ function formFor(k){return forms[k]??={route_code:Object.keys(sections[k][1])[0]
 function refreshCommunity(){
  if(!member)return;
  if(el('externalContent'))Desk.load();
- if(Object.hasOwn(sections,tab))reloadPosts();
+ if(tab==='saved')syncJobs();if(tab==='saved'||Object.hasOwn(sections,tab))reloadPosts();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member)refreshCommunity()});
 function memberFeed(){
@@ -139,17 +140,17 @@ function memberFeed(){
 }
 function filterKind(code){activeKinds[tab]=code;if(tab==='groups'&&code!=='all')formFor(tab).route_code=code;render()}
 function paintPosts(){
- const root=el('items');if(!root||!member||!Object.hasOwn(sections,tab))return;
+ const root=el('items');if(!root||!member||(tab!=='saved'&&!Object.hasOwn(sections,tab)))return;
  const labels={pending:'بانتظار المراجعة',approved:'منشور',rejected:'مرفوض'};
- const visible=posts.filter(p=>(tab!=='jobs'||jobView!=='saved'||(p.status==='approved'&&jobState?.saved.includes(p.id)))&&(routeOf(p.route_code).key===tab||(tab==='feed'&&p.status==='approved'))&&(!activeKinds[tab]||activeKinds[tab]==='all'||activeKinds[tab]===p.route_code));
+ const visible=tab==='saved'?posts.filter(p=>p.status==='approved'&&routeOf(p.route_code).key==='jobs'&&jobState?.saved.includes(p.id)):posts.filter(p=>(tab!=='jobs'||jobView!=='saved'||(p.status==='approved'&&jobState?.saved.includes(p.id)))&&(routeOf(p.route_code).key===tab||(tab==='feed'&&p.status==='approved'))&&(!activeKinds[tab]||activeKinds[tab]==='all'||activeKinds[tab]===p.route_code));
  root.innerHTML=matching(visible,(p,q)=>find(q,p.author,p.body,routeOf(p.route_code).text)).map(p=>{
  const id=String(p.id);let actions='';
  if(/^[a-f0-9-]{36}$/i.test(id)&&p.status==='approved'){
- if(tab==='jobs')actions=jobButtons(id);else if(tab==='feed'&&routeOf(p.route_code).key==='jobs')actions='<button onclick="switchJobs(&quot;browse&quot;)">فتح الوظائف والورديات</button>';
+ if(tab==='jobs'||tab==='saved')actions=jobButtons(id);else if(tab==='feed'&&routeOf(p.route_code).key==='jobs')actions='<button onclick="switchJobs(&quot;browse&quot;)">فتح الوظائف والورديات</button>';
  if(tab==='ads')actions='<button class="alt mini" onclick="reportAd(\''+id+'\')">بلاغ محلي</button>'
  }
- return '<article class="card"><div class="between">'+chip(routeOf(p.route_code).text)+chip(labels[p.status]||'قيد التحقق')+'</div>'+(tab==='jobs'?period(slotFor(id)):'')+'<p style="white-space:pre-wrap">'+esc(p.body)+'</p><div class="between"><b>'+esc(p.author)+'</b><small>'+esc(new Date(p.created_at).toLocaleString('ar-SY'))+'</small></div>'+actions+'</article>'
- }).join('')||(el('externalContent')?'':'<div class="card">لا توجد منشورات مطابقة في هذا القسم.</div>')
+ return '<article class="card"><div class="between">'+chip(routeOf(p.route_code).text)+chip(labels[p.status]||'قيد التحقق')+'</div>'+((tab==='jobs'||tab==='saved')?period(slotFor(id)):'')+'<p style="white-space:pre-wrap">'+esc(p.body)+'</p><div class="between"><b>'+esc(p.author)+'</b><small>'+esc(new Date(p.created_at).toLocaleString('ar-SY'))+'</small></div>'+actions+'</article>'
+ }).join('')||(tab==='saved'?esc(jobIssue||loadProblem||(jobState?'لا توجد فرص أعضاء محفوظة مطابقة.':'جارٍ تحميل المحفوظات…')):el('externalContent')?'':'<div class="card">لا توجد منشورات مطابقة في هذا القسم.</div>')
 }
 const fields='id,author,body,status,created_at,route_code';
 async function reloadPosts(){
@@ -205,4 +206,11 @@ async function start(){
  }catch(e){if(e.status===401)remember(null);message('تعذّر استعادة الجلسة. سجّل الدخول بالبريد وكلمة المرور.')}
  finally{el('submitLogin').disabled=el('signup').disabled=false}
 }
+window.addEventListener('hashchange',()=>{
+ const id=new URLSearchParams(location.hash.slice(1)).get('item');
+ if(member&&id&&/^[a-f0-9-]{36}$/.test(id)){
+  history.replaceState(null,'',location.pathname);
+  el('search').value='';Desk.focusItem(id);go('discover')
+ }
+});
 start();

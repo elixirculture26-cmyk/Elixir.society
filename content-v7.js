@@ -3,7 +3,7 @@ const Desk=(()=>{
  const stages={pending:'بانتظار المراجعة',published:'منشور',archived:'مؤرشف',expired:'منتهي'};
  const html=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  let logs='',rows=[],msg='',seq=0,waiting=false,kind='',view=admin?'pending':'all';
- function reset(){logs='';rows=[];msg='';seq++;waiting=false;kind='';view=admin?'pending':'all';if(admin){$('editorList').innerHTML='';$('editorQuery').value='';$('batchFile').value=''}}
+ function reset(){focus='';logs='';rows=[];msg='';seq++;waiting=false;kind='';view=admin?'pending':'all';if(admin){$('editorList').innerHTML='';$('editorQuery').value='';$('batchFile').value=''}}
  function repaint(){if(admin)$('editorList').innerHTML=page();else if($('externalContent'))$('externalContent').innerHTML=page()}
  async function run(op,args={}){
   if(waiting)return;
@@ -14,12 +14,23 @@ const Desk=(()=>{
    if(!Array.isArray(data?.items))throw Error();
    rows=data.items.sort((a,b)=>Number(/دمشق/.test(b.area))-Number(/دمشق/.test(a.area)));
    if(admin)logs=(data.runs||[]).map(l=>html(({jobs:'الوظائف',property:'الاستثمار',news:'الأخبار',papers:'الأبحاث'})[l.feed])+' · '+syStamp(l.ran_at)+' · '+(l.result==='ok'?'الجديد '+Number(l.added)+'، المتعذر '+Number(l.skipped):'تعذّر الجلب')).join('<br>')||'لا يوجد سجل جمع تلقائي بعد.';
-   msg=op==='import'?'أضيفت '+data.inserted+' مسودات جديدة. تم تجاوز المكرر والمنتهي.':op==='claim'?'سُجّل طلب التحقق لدى الإدارة.':op==='report'?'وصل البلاغ إلى الإدارة.':op==='list'||op==='review'?'':'تم التحديث.'
+   msg=op==='save'?'حُفظت في «محفوظاتي».':op==='unsave'?'أُلغي الحفظ.':op==='import'?'أضيفت '+data.inserted+' مسودات جديدة. تم تجاوز المكرر والمنتهي.':op==='claim'?'سُجّل طلب التحقق لدى الإدارة.':op==='report'?'وصل البلاغ إلى الإدارة.':op==='list'||op==='review'?'':'تم التحديث.'
   }catch(e){if(n!==seq)return;msg='تعذّر التحديث. تحقّق من الاتصال وتنفيذ Elixir-Content.sql وصلاحية الجلسة والبيانات.';if(op==='review'||op==='list')rows=[]}
   finally{if(n===seq){waiting=false;repaint()}}
  }
  function link(s){try{let u=new URL(s);if(u.protocol==='https:'&&!u.username&&!u.password)return '<a rel="noopener noreferrer nofollow" target="_blank" href="'+html(u.href)+'">فتح المصدر ↗ <bdi>'+html(u.hostname)+'</bdi></a>'}catch{}return ''}
  function button(op,label,id='',selected=false){return '<button type="button" class="mini '+(selected?'':'alt')+'" '+(waiting?'disabled':'')+' onclick="Desk.act(\''+op+'\',\''+id+'\')">'+html(label)+'</button>'}
+ function details(r){
+  const tags={job:'فرصة عمل',shift:'وردية',investment:'استثمار وبيع',org:'مؤسسة',science:'معلومة صيدلانية',research:'بحث علمي',course:'دورة أو فعالية',news:'خبر'};
+  const lines=String(r.summary||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  return '<header class="pubHead"><strong>'+html(tags[r.kind])+'</strong><span>'+html(r.area)+'</span></header><h3>'+html(r.title)+'</h3>'+
+   lines.map(line=>{const m=line.match(/^([^:：]{2,26})[:：]\s*(.+)$/);return m?'<div class="pubFact"><b>'+html(m[1])+'</b><span>'+html(m[2])+'</span></div>':'<p>'+html(line)+'</p>'}).join('')
+ }
+ function share(r){
+  const url='https://elixir-society.elixir-culture26.workers.dev/#item='+r.id;
+  const title='Elixir · '+r.title;
+  return '<details class="pubShare"><summary>مشاركة</summary><div class="row"><a target="_blank" rel="noopener noreferrer" href="https://wa.me/?text='+encodeURIComponent(title+' '+url)+'">واتساب</a><a target="_blank" rel="noopener noreferrer" href="https://t.me/share/url?url='+encodeURIComponent(url)+'&amp;text='+encodeURIComponent(title)+'">تليغرام</a></div><small>يفتح الرابط داخل Elixir بعد تسجيل الدخول.</small></details>'
+ }
  function card(r){
   const flags=r.flags||[],offer=['job','shift','investment'].includes(r.kind);
   const a=(op,label,primary=false)=>button(op,label,r.id,primary);
@@ -34,21 +45,29 @@ const Desk=(()=>{
    if(!flags.includes('report'))tools+=a('report','إبلاغ');
    if(offer)tools+=flags.includes('claim')?'طلب الملكية قيد المراجعة':a('claim','أنا صاحب الإعلان')
   }
-  return '<article class="card exhibit"><div class="between"><b>'+html(kinds[r.kind])+' · '+html(r.area)+'</b><small>'+html((admin?stages[r.stage]:'مصدر خارجي')+(r.automatic?' · نشر آلي بعد التحقق':''))+'</small></div><h3>'+html(r.title)+'</h3><p>'+html(r.summary)+'</p><small>تاريخ المصدر '+html(r.date||'غير محدد')+' · آخر يوم للعرض '+html(r.until)+(r.automatic?' · التحقق '+html(r.checked)+' · إغلاق التقديم '+html(r.closing):'')+'</small>'+(offer?'<p class="caution">تحقّق من استمرار العرض وشروطه لدى المصدر. لا يتوفر الحجز أو الدفع هنا.</p>':'')+link(r.url)+'<div class="row">'+tools+'</div></article>'
+  const action={job:'تفاصيل التقديم لدى المصدر',shift:'تفاصيل الوردية لدى المصدر',course:'التسجيل لدى المصدر',research:'قراءة البحث',science:'قراءة المرجع',investment:'مراجعة الإعلان الأصلي'}[r.kind]||'فتح المصدر';
+  return '<article class="card exhibit pub74 '+html(r.kind)+'">'+details(r)+'<small>'+html(admin?stages[r.stage]:'مصدر خارجي')+' · تاريخ المصدر '+html(r.date||'غير محدد')+' · آخر يوم للعرض '+html(r.until)+(r.automatic?' · تم التحقق '+html(r.checked)+' · إغلاق التقديم '+html(r.closing):'')+'</small>'+(offer?'<p class="caution">تأكد من استمرار العرض وشروطه لدى المصدر. لا يتوفر الحجز أو الدفع هنا.</p>':'')+link(r.url).replace('فتح المصدر',action)+'<div class="row">'+tools+'</div>'+(admin?'':share(r))+'</article>'
  }
+ let focus='';
+ function focusItem(id){focus=id}
  function page(){
   const q=(admin?$('editorQuery'):$('search')).value.trim().toLowerCase();
   const section=admin?'admin':typeof tab==='string'?tab:'discover';
-  const allowed=({jobs:['job','shift'],invest:['investment'],library:['science'],orgs:['org'],courses:['course'],research:['research']})[section];
+  const savedPage=section==='saved';const allowed=({jobs:['job','shift'],invest:['investment'],library:['science'],orgs:['org'],courses:['course'],research:['research']})[section];
   const savedJobs=section==='jobs'&&jobView==='saved';
-  const valid=rows.filter(r=>(!allowed||allowed.includes(r.kind))&&(!savedJobs||r.flags?.includes('save'))).filter(r=>/^[a-f0-9-]{36}$/.test(r.id)&&Object.hasOwn(kinds,r.kind)&&(admin||r.until>=syDay(Date.now())));
-  const options=admin?{...stages,flagged:'بلاغات وملكية'}:{all:'الكل',saved:'محفوظاتي'};
+  const valid=rows.filter(r=>(!allowed||allowed.includes(r.kind))&&(!(savedJobs||savedPage)||r.flags?.includes('save'))).filter(r=>/^[a-f0-9-]{36}$/.test(r.id)&&Object.hasOwn(kinds,r.kind)&&(admin||r.until>=syDay(Date.now())));
+  const options=savedPage?{all:'المواد المحفوظة'}:admin?{...stages,flagged:'بلاغات وملكية'}:{all:'الكل',saved:'محفوظاتي'};
   const matches=(r,v)=>admin?(v==='flagged'?r.reports||r.claims?.length:r.stage===v):v==='all'||r.flags?.includes('save');
   const scope=valid.filter(r=>matches(r,view)),items=scope.filter(r=>(savedJobs||!kind||r.kind===kind)&&[r.title,r.summary,r.area,r.url].join(' ').toLowerCase().includes(q));
+  if(focus&&section==='discover'){
+   const found=valid.find(r=>r.id===focus);
+   return '<div class="card between"><b>مادة مشتركة</b>'+button('back','كل المختارات')+'</div>'+(found?card(found):'<p role="status">'+html(msg||'المادة غير متاحة أو انتهى عرضها.')+'</p>')
+  }
   if(savedJobs)return '<h3>محفوظات المصادر الخارجية</h3><p role="status">'+html(msg)+'</p>'+items.map(card).join('');
   return (admin?'<details><summary>آخر جمع آلي بتوقيت دمشق</summary>'+logs+'</details>':'')+'<div class="card"><div class="between"><h3>'+(admin?'مراجعة المصادر':'مختارات Elixir · '+items.length)+'</h3>'+button('refresh','تحديث')+'</div><div class="row">'+Object.entries(options).map(([v,l])=>button('view',l+' · '+valid.filter(r=>matches(r,v)).length,v,v===view)).join('')+'</div><div class="row">'+Object.entries({'':'كل الأقسام',...kinds}).filter(([v])=>!allowed||!v||allowed.includes(v)).map(([v,l])=>button('kind',l,v,v===kind)).join('')+'</div><p role="status">'+html(msg)+'</p></div>'+(items.map(card).join('')||(waiting||msg?'':'<section class="card">لا توجد مواد مطابقة حالياً.</section>'))
  }
  function act(op,id){
+  if(op==='back'){focus='';repaint();return}
   if(op==='view'){view=id;repaint();return}
   if(op==='kind'){kind=id;repaint();return}
   if(op==='refresh')return load();
@@ -65,6 +84,6 @@ const Desk=(()=>{
   finally{$('batchFile').value=''}
  }
  function load(){return run(admin?'review':'list')}
- function route(key){kind='';view='all';repaint();return load()}
- return {act,page,load,reset,route,file,repaint}
+ function route(key){if(key!=='discover')focus='';kind='';view='all';repaint();return load()}
+ return {focusItem,act,page,load,reset,route,file,repaint}
 })();

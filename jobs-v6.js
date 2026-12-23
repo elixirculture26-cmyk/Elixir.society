@@ -54,7 +54,7 @@ function jobPanel(){
 }
 function redrawJobs(){
  jobNotify();
- if(tab!=='jobs'||!member)return;
+ if(tab==='saved'&&member){paintPosts();return} if(tab!=='jobs'||!member)return;
  if(el('jobTabs'))el('jobTabs').innerHTML=jobNav();
  if(el('jobPanel'))el('jobPanel').innerHTML=jobPanel();
  if(el('items'))paintPosts()
