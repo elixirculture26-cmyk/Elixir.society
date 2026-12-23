@@ -139,7 +139,7 @@ async function enter(session,confirmed=false){
  data.profile.city=String(md.elixir_city??(data.profile.city==='سوريا'?'':data.profile.city));
  data.profile.privacy=md.elixir_visibility==='private'?'private':'members';
  el('login').hidden=true;el('intro').hidden=true;el('session').hidden=false;welcome();
- message(confirmed?'تم تأكيد بريدك وتسجيل دخولك بنجاح.':'');loadPicture();Chat.refresh();
+ message(confirmed?'تم تأكيد بريدك وتسجيل دخولك بنجاح.':'');loadPicture();Chat.refresh();Support764.start();
  el('search').value='';el('main').replaceChildren();const shared=new URLSearchParams(location.hash.slice(1)).get('item');
  if(shared&&/^[a-f0-9-]{36}$/.test(shared)){history.replaceState(null,'',location.pathname);Desk.focusItem(shared);go('discover')}else go('feed');syncJobs()
 }
@@ -314,6 +314,7 @@ function paintPosts(){
  const visible=tab==='saved'?posts.filter(p=>p.status==='approved'&&routeOf(p.route_code).key==='jobs'&&jobState?.saved.includes(p.id)):posts.filter(p=>(tab!=='jobs'||jobView!=='saved'||(p.status==='approved'&&jobState?.saved.includes(p.id)))&&(routeOf(p.route_code).key===tab||(tab==='feed'&&p.status==='approved'))&&(tab==='feed'?feedMatch(activeKinds.feed,p.route_code):!activeKinds[tab]||activeKinds[tab]==='all'||activeKinds[tab]===p.route_code));
  root.innerHTML=matching(visible,(p,q)=>find(q,p.author,p.body,routeOf(p.route_code).text)).map(p=>{
  const id=String(p.id);let actions='';
+ if(p.status==='rejected'&&p.owner_id===member.id&&/^[a-f0-9-]{36}$/i.test(id))actions='<button type="button" onclick="Support764.open(&quot;'+id+'&quot;)">مراسلة الإدارة لمعرفة سبب الرفض</button>';
  if(/^[a-f0-9-]{36}$/i.test(id)&&p.status==='approved'){
  if(tab==='jobs'||tab==='saved')actions=jobButtons(id);else if(tab==='feed'&&routeOf(p.route_code).key==='jobs')actions='<button onclick="switchJobs(&quot;browse&quot;)">فتح الوظائف والورديات</button>';
  actions+='<button class="alt mini" onclick="Service75.showForm(&quot;report&quot;,&quot;post&quot;,&quot;'+id+'&quot;)">إبلاغ</button>'
@@ -324,7 +325,7 @@ function paintPosts(){
 const fields='id,author,body,status,created_at,route_code';
 async function reloadPosts(){
  const n=version,r=++revision;if(!member)return;
- try{const rows=await fetchAllPosts(path=>api(path));if(n!==version||r!==revision)return;
+ try{const rows=await fetchAllPosts(path=>api(path.replace('select=id,author','select=id,owner_id,author')));if(n!==version||r!==revision)return;
  posts=rows;loadProblem='';paintPosts();if(tab==='jobs'&&jobView==='agenda')redrawJobs();if(el('postInfo'))postMsg(formFor(tab).info||'')}
  catch(e){if(n===version&&r===revision){loadProblem='تعذّر تحميل الطلبات. تحقق من تنفيذ Elixir-Sections.sql واتصالك.';if(el('postInfo'))postMsg(loadProblem);else message(loadProblem)}}
 }
@@ -385,9 +386,9 @@ window.addEventListener('hashchange',()=>{
 const Chat=(()=>{
  let peer='',name='',items=[],generation=0,serial=0,history=[],older=false,drafts=new Map(),sending=new Set(),pending=new Map(),inboxLoaded=false;
  const rpc=(op,args={})=>api('/rest/v1/rpc/elixir_chat757','POST',{op,args});
- function reset(){generation++;serial++;peer=name='';items=[];history=[];older=inboxLoaded=false;drafts.clear();sending.clear();pending.clear();badge()}
+ function reset(){Support764.reset();generation++;serial++;peer=name='';items=[];history=[];older=inboxLoaded=false;drafts.clear();sending.clear();pending.clear();badge()}
  function badge(){
- const total=items.reduce((sum,r)=>sum+Number(r.unread),0),b=el('unread757');
+ const total=Support764.unread+items.reduce((sum,r)=>sum+Number(r.unread),0),b=el('unread757');
  if(typeof setMailBadge==='function')setMailBadge(total);
  if(b){b.hidden=!total;b.textContent='الرسائل غير المقروءة · '+total}
  }
@@ -405,7 +406,7 @@ const Chat=(()=>{
  function page(){
  const header='<div class="between"><h3>'+esc(peer?name:'الرسائل المهنية')+'</h3>'+(peer?'<button class="alt mini" onclick="Chat.back()">كل المحادثات</button>':'<button onclick="go(&quot;people&quot;)">＋ مراسلة عضو</button>')+'</div>';
  return '<section class="card dm757">'+header+'<p class="muted small">عند الحظر تُبلّغ الإدارة بهوية الطرفين دون نصوص. عند الإبلاغ يطّلع المشرف على الرسالة المحددة فقط. تجنّب مشاركة بيانات المرضى والمعلومات الحساسة.</p><div id="dmError" role="status"></div>'+
- (!peer?'<details ontoggle="if(this.open)Chat.blocked(this.lastElementChild)"><summary style="cursor:pointer;padding:10px">المحظورون</summary><div></div></details><div id="dmInbox">'+inbox()+'</div>':'<div class="between"><button id="dmOld" hidden class="alt mini" onclick="Chat.refresh(true)">رسائل أقدم</button><button id="dmBlock" class="alt mini" hidden></button></div><div id="dmLines" role="log">جارٍ التحميل…</div><div id="dmInfo"></div><form id="dmForm" hidden><label>رسالتك<textarea required maxlength="2000" rows="3" id="dmBody" placeholder="اكتب رسالة…" oninput="Chat.draft(this.value)">'+esc(drafts.get(peer)||'')+'</textarea></label><button type="submit">إرسال</button></form>')+'<button class="alt mini" onclick="Chat.refresh()">تحديث الرسائل</button></section>'
+ (!peer?'<button class="contact764" onclick="Support764.open()">مراسلة الإدارة مباشرة</button><details id="supportBox764" ontoggle="if(this.open)Support764.list()"><summary>رسائل الإدارة ومنشوراتي المرفوضة<span id="supportCount764">'+(Support764.unread?' · '+Support764.unread+' غير مقروءة':'')+'</span></summary><div id="supportList764"></div></details><details ontoggle="if(this.open)Chat.blocked(this.lastElementChild)"><summary style="cursor:pointer;padding:10px">المحظورون</summary><div></div></details><div id="dmInbox">'+inbox()+'</div>':'<div class="between"><button id="dmOld" hidden class="alt mini" onclick="Chat.refresh(true)">رسائل أقدم</button><button id="dmBlock" class="alt mini" hidden></button></div><div id="dmLines" role="log">جارٍ التحميل…</div><div id="dmInfo"></div><form id="dmForm" hidden><label>رسالتك<textarea required maxlength="2000" rows="3" id="dmBody" placeholder="اكتب رسالة…" oninput="Chat.draft(this.value)">'+esc(drafts.get(peer)||'')+'</textarea></label><button type="submit">إرسال</button></form>')+'<button class="alt mini" onclick="Chat.refresh()">تحديث الرسائل</button></section>'
  }
  async function refresh(past=false){
  if(!member||document.hidden)return;
@@ -488,7 +489,7 @@ const Chat=(()=>{
  try{await rpc('report',{mid,peer});if(g===generation){btn.textContent='تم الإبلاغ';notify('وصل البلاغ إلى الإدارة')}}
  catch{btn.disabled=false;if(g===generation)notify('تعذّر الإبلاغ. حاول مجدداً.')}
  }
- return {reset,page,start,back,refresh,blocked,report,draft:v=>drafts.set(peer,v)}
+ return {badge,reset,page,start,back,refresh,blocked,report,draft:v=>drafts.set(peer,v)}
 })();
 
 function resume760(){
