@@ -1,0 +1,9 @@
+.case75 label,.profile75 label{display:block;font-weight:600;min-width:0;margin:10px 0}
+.case75 :is(input,textarea,select),.profile75 :is(input,textarea,select){display:block;font:400 16px system-ui;width:100%;margin:5px 0;border:1px solid #bdd6d2;background:white;color:#193e42;border-radius:10px;padding:11px;box-sizing:border-box}
+.profile75 fieldset{margin:14px 0;padding:12px;border:1px solid #d5e5e3;border-radius:15px;min-width:0}
+.profile75 legend,.ticket75 small,.profile75 h3{color:#00695d;font-weight:700}
+.profile75 .pair75{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:0 12px}
+.profile75 .bar75{position:sticky;bottom:-1px;background:white;padding:10px 0;border-top:1px solid #e1efed}
+.ticket75{border:1px solid #cee2df;border-radius:14px;margin:12px 0;padding:14px;overflow-wrap:anywhere}
+.ticket75 p{white-space:pre-wrap;margin:8px 0}.ticket75 h3{margin:8px 0}.ticket75 button{margin-top:12px}
+#review75 summary{cursor:pointer;font-weight:bold}.meter75{border-radius:12px;background:#e6f7f0;color:#006658;padding:12px;margin:12px 0}.meter75 p{margin:5px 0;text-align:right}.meter75 progress{width:100%;accent-color:currentColor}.meter75.red{background:#ffedeb;color:#a21e15}.meter75.amber{background:#fff4d8;color:#8b5200}

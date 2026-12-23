@@ -39,7 +39,7 @@ const Desk=(()=>{
    if(r.stage==='pending')tools+=a('publish','اعتماد ونشر',true)+'<details><summary>تحرير المسودة</summary><input id="title-'+r.id+'" value="'+html(r.title)+'" maxlength="145"><textarea style="width:100%;min-height:110px" id="body-'+r.id+'" maxlength="800">'+html(r.summary)+'</textarea>'+a('edit','حفظ التحرير')+'</details>';
    if(['pending','published'].includes(r.stage))tools+=a('archive','أرشفة');
    if(r.stage==='archived')tools+=a('restore','إعادة للمراجعة');
-   if(r.reports||r.claims?.length)tools+='<p>بلاغات '+Number(r.reports)+' · حسابات تطلب إثبات الملكية '+html(r.claims.join('، '))+'</p>'+a('resolve','إغلاق البلاغات والطلبات');
+
   }else{
    tools+=flags.includes('save')?a('unsave','إلغاء الحفظ'):a('save','حفظ',true);
    if(!flags.includes('report'))tools+=a('report','إبلاغ');
@@ -56,7 +56,7 @@ const Desk=(()=>{
   const savedPage=section==='saved';const allowed=({jobs:['job','shift'],invest:['investment'],library:['science'],orgs:['org'],courses:['course'],research:['research']})[section];
   const savedJobs=section==='jobs'&&jobView==='saved';
   const valid=rows.filter(r=>(!allowed||allowed.includes(r.kind))&&(!(savedJobs||savedPage)||r.flags?.includes('save'))).filter(r=>/^[a-f0-9-]{36}$/.test(r.id)&&Object.hasOwn(kinds,r.kind)&&(admin||r.until>=syDay(Date.now())));
-  const options=savedPage?{all:'المواد المحفوظة'}:admin?{...stages,flagged:'بلاغات وملكية'}:{all:'الكل',saved:'محفوظاتي'};
+  const options=savedPage?{all:'المواد المحفوظة'}:admin?{...stages}:{all:'الكل',saved:'محفوظاتي'};
   const matches=(r,v)=>admin?(v==='flagged'?r.reports||r.claims?.length:r.stage===v):v==='all'||r.flags?.includes('save');
   const scope=valid.filter(r=>matches(r,view)),items=scope.filter(r=>(savedJobs||!kind||r.kind===kind)&&[r.title,r.summary,r.area,r.url].join(' ').toLowerCase().includes(q));
   if(focus&&section==='discover'){
@@ -72,6 +72,7 @@ const Desk=(()=>{
   if(op==='kind'){kind=id;repaint();return}
   if(op==='refresh')return load();
   const r=rows.find(x=>x.id===id);if(!r)return;
+  if(op==='claim'||op==='report')return Service75.showForm(op,'item',id);
   if(op==='edit')return run('edit',{id,version:r.version,title:$('title-'+id).value,summary:$('body-'+id).value});
   const prompt={publish:'هل راجعت المصدر وصلاحية العرض ودقة الملخص وحق عرضه؟ سيظهر للأعضاء.',archive:'أرشفة هذه المادة؟',resolve:'إغلاق جميع البلاغات وطلبات الملكية لهذه المادة بعد التحقق؟ لن تنتقل حقوق الإدارة.',claim:'تأكيد أنك صاحب الإعلان؟ سيتم إرسال معرّف حسابك للإدارة للتدقيق دون نقل الملكية تلقائياً.',report:'إبلاغ الإدارة عن محتوى منتهٍ أو غير دقيق؟'};
   if(prompt[op]&&!confirm(prompt[op]))return;

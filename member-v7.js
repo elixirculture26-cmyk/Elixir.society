@@ -75,6 +75,7 @@ async function enter(session,confirmed=false){
  try{data=JSON.parse(localStorage.getItem(KEY))||data}catch{}
  cleanSamples();clearForms();data.profile.name=String(user.user_metadata?.display_name||'عضو Elixir');data.profile.verified=false;
  const md=user.user_metadata||{};
+ for(const [k,[,size]] of Object.entries(extra75)){const v=md.elixir_profile75?.[k];if(typeof v==='string')data.profile[k]=v.slice(0,size)}
  data.profile.role=String(md.elixir_profession??(data.profile.role==='معاينة'?'عضو':data.profile.role));
  data.profile.city=String(md.elixir_city??(data.profile.city==='سوريا'?'':data.profile.city));
  data.profile.privacy=md.elixir_visibility==='private'?'private':'members';
@@ -84,11 +85,30 @@ async function enter(session,confirmed=false){
  el('search').value='';el('main').replaceChildren();const shared=new URLSearchParams(location.hash.slice(1)).get('item');
  if(shared&&/^[a-f0-9-]{36}$/.test(shared)){history.replaceState(null,'',location.pathname);Desk.focusItem(shared);go('discover')}else go('feed');syncJobs()
 }
-async function saveName(){
- const n=version,display_name=el('pName').value.trim();
- if(display_name.includes("@")||!display_name||display_name.length>80||display_name==='عضو Elixir'){notify('اختر اسم عرض من 1 إلى 80 حرفاً');return false}
- try{const u=await api('/auth/v1/user','PUT',{data:{display_name,elixir_profession:el('pRole').value.trim(),elixir_city:el('pCity').value.trim(),elixir_visibility:el('pPrivacy').value==='private'?'private':'members'}});if(n!==version)return false;member=u;resetDirectory();welcome();message('تم حفظ اسم العرض والمسمّى والمحافظة وخصوصية الدليل.');return true}
- catch(e){if(n===version){el('pName').setCustomValidity(reason(e));el('pName').reportValidity();el('pName').setCustomValidity('')}return false}
+const extra75={bio:['نبذة مهنية',480],skills:['المهارات والتقنيات',260],sector:['مجال العمل',70],experience:['سنوات الخبرة',2],degree:['المؤهل والاختصاص',100],university:['الجامعة',90],year:['سنة التخرج',4],languages:['اللغات',90],work:['جهة العمل الحالية',100],availability:['الدوام المناسب',90],interest:['الفرص التي تبحث عنها',160],training:['الدورات والشهادات',220]};
+function openProfile(){
+ if(!member)return;
+ const p=data.profile;
+ const field=(id,label,v,size,type='text')=>'<label>'+label+(size>120?'<textarea rows="3"':'<input type="'+type+'" value="'+esc(v||'')+'"')+' id="'+id+'" maxlength="'+size+'" '+(id==='pName'?'required ':'')+(type==='number'?'min="'+(id==='pyear'?1900:0)+'" max="'+(id==='pyear'?new Date().getFullYear():90)+'" ':'')+'>'+(size>120?esc(v||'')+'</textarea>':'')+'</label>';
+ const extra=k=>field('p'+k,extra75[k][0],p[k],extra75[k][1],['year','experience'].includes(k)?'number':'text');
+ const group=(title,body)=>'<fieldset><legend>'+title+'</legend><div class="pair75">'+body+'</div></fieldset>';
+ modal('<form class="profile75" id="professional75"><h3>تعديل الملف المهني</h3><p>يمكنك ترك الحقول الاختيارية فارغة. لا تُدخل بيانات مرضى أو أرقام وثائق.</p>'+
+ group('الهوية المهنية',field('pName','الاسم المهني *',p.name,80)+field('pRole','المسمى المهني',p.role,80)+field('pCity','المحافظة',p.city,60)+'<label>ظهور أول ثلاثة حقول في الدليل<select id="pPrivacy"><option value="members">للأعضاء</option><option value="private" '+(p.privacy==='private'?'selected':'')+'>خاص</option></select></label>')+
+ '<small>التفاصيل التالية تُحفظ في حسابك ولا تُعرض في دليل الأعضاء. اسم صاحب المنشور يظهر على منشوراته.</small>'+extra('bio')+
+ group('الخبرة والعمل',extra('sector')+extra('experience')+extra('work')+extra('availability'))+extra('interest')+
+ group('الدراسة والمؤهلات',extra('degree')+extra('university')+extra('year')+extra('languages'))+extra('skills')+extra('training')+
+ '<div class="bar75"><span role="alert" id="professionalError"></span><button>حفظ الملف</button> <button type="button" class="alt" onclick="closeModal()">إلغاء</button></div></form>');
+ el('professional75').onsubmit=async e=>{
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),x=Object.fromEntries(Object.keys(extra75).map(k=>[k,el('p'+k).value.trim()]));
+ const name=el('pName').value.trim(),role=el('pRole').value.trim(),city=el('pCity').value.trim(),privacy=el('pPrivacy').value;
+ if(!name||name.includes('@')||name==='عضو Elixir'){el('professionalError').textContent='أدخل اسماً مهنياً صالحاً.';return}
+ const n=version;button.disabled=true;
+ try{
+ const u=await api('/auth/v1/user','PUT',{data:{display_name:name,elixir_profession:role,elixir_city:city,elixir_visibility:privacy,elixir_profile75:x}});
+ if(n!==version)return;
+ member=u;Object.assign(data.profile,{name,role,city,privacy,bio:x.bio,skills:x.skills});Object.assign(data.profile,x);resetDirectory();welcome();save();if(form===el('professional75'))closeModal();render();if(tab==='people')loadDirectory();notify('تم حفظ الملف المهني في حسابك.')
+ }catch(err){if(form===el('professional75'))el('professionalError').textContent=reason(err);button.disabled=false}
+ }
 }
 function mode(signup){
  registration=signup;el('full').required=signup;el('nameBox').hidden=!signup;
@@ -147,7 +167,7 @@ function paintPosts(){
  const id=String(p.id);let actions='';
  if(/^[a-f0-9-]{36}$/i.test(id)&&p.status==='approved'){
  if(tab==='jobs'||tab==='saved')actions=jobButtons(id);else if(tab==='feed'&&routeOf(p.route_code).key==='jobs')actions='<button onclick="switchJobs(&quot;browse&quot;)">فتح الوظائف والورديات</button>';
- if(tab==='ads')actions='<button class="alt mini" onclick="reportAd(\''+id+'\')">بلاغ محلي</button>'
+ actions+='<button class="alt mini" onclick="Service75.showForm(&quot;report&quot;,&quot;post&quot;,&quot;'+id+'&quot;)">إبلاغ</button>'
  }
  return '<article class="card"><div class="between">'+chip(routeOf(p.route_code).text)+chip(labels[p.status]||'قيد التحقق')+'</div>'+((tab==='jobs'||tab==='saved')?period(slotFor(id)):'')+'<p style="white-space:pre-wrap">'+esc(p.body)+'</p><div class="between"><b>'+esc(p.author)+'</b><small>'+esc(new Date(p.created_at).toLocaleString('ar-SY'))+'</small></div>'+actions+'</article>'
  }).join('')||(tab==='saved'?esc(jobIssue||loadProblem||(jobState?'لا توجد فرص أعضاء محفوظة مطابقة.':'جارٍ تحميل المحفوظات…')):el('externalContent')?'':'<div class="card">لا توجد منشورات مطابقة في هذا القسم.</div>')
