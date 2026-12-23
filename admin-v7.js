@@ -12,7 +12,7 @@ async function request(path,method='GET',body,auth=token){
  const t=await r.text();if(!r.ok){const e=Error(String(r.status));try{e.reason=JSON.parse(t).error_code}catch{}throw e}
  return t?JSON.parse(t):null;
 }
-function resetSession(){chatDesk759.reset();if(byId('memberCount')){byId('memberCount').textContent='…';byId('sourceCount').textContent='…'}Service75.reset();Desk.reset();resetAudit();queue=[];for(const id of ["queueSearch","sectionFilter","statusFilter"])byId(id).value="";resetDirectory();byId("adminDirectory").replaceChildren();byId("adminSearch").value="";
+function resetSession(){Feeds760.reset();chatDesk759.reset();if(byId('memberCount')){byId('memberCount').textContent='…';byId('sourceCount').textContent='…'}Service75.reset();Desk.reset();resetAudit();queue=[];for(const id of ["queueSearch","sectionFilter","statusFilter"])byId(id).value="";resetDirectory();byId("adminDirectory").replaceChildren();byId("adminSearch").value="";
  epoch++;token='';byId('items').replaceChildren();byId('login').hidden=false;byId('session').hidden=true;
  if(adminPage)byId('panel').hidden=true;
 }
@@ -148,4 +148,45 @@ const chatDesk759=(()=>{
  }catch{if(n===seq)root.textContent='تعذّر عرض الحالات. تحقق من صلاحية الجلسة ثم أعد المحاولة.'}
  }
  return {start,reset,toggle,load}
+})();
+
+const Feeds760=(()=>{
+ const form=byId('source760'),fields=form?.elements,box=byId('rows760'),info=byId('msg760');
+ let edit=null,n=0;
+ function clear(){edit=null;form.reset();byId('save760').textContent='إضافة مصدر';info.textContent=''}
+ function reset(){if(!form)return;n++;clear();box.replaceChildren();byId('feeds760').open=false;byId('active760').textContent='إدارة المواقع';byId('save760').disabled=false}
+ function add(p,k,t,f){const e=document.createElement(k);e.textContent=t;if(f){e.type='button';e.onclick=f}p.append(e);return e}
+ const kinds={job:'وظائف',shift:'ورديات',science:'علمي',news:'أخبار',research:'أبحاث',org:'مؤسسات',investment:'استثمار',course:'دورات'};
+ async function load(op='list',args={}){
+ if(!token)return;
+ const a=++n;info.textContent='جارٍ التحديث…';byId('save760').disabled=true;
+ try{
+ const rows=await request('/rest/v1/rpc/elixir_sources760','POST',{op,args});
+ if(a!==n)return;
+ if(op!=='list')clear();
+ info.textContent=op==='list'?'':'تم الحفظ. يُطبّق التغيير في الجولة المقبلة.';
+ box.replaceChildren();byId('active760').textContent=rows.filter(r=>r.active).length+' مفعّل من '+rows.length;
+ for(const r of rows){
+ const card=add(box,'article','');card.className='card';
+ add(card,'strong',r.label+' · '+(r.active?'مفعّل':'متوقف'));
+ const link=add(add(card,'p',''),'a',r.url);link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';link.dir='ltr';
+ add(card,'p',r.n+' مادة مسجّلة · '+(r.kinds||'').split(',').map(k=>kinds[k]||'').join('، ')+(r.latest?' · آخر إضافة '+new Date(r.latest).toLocaleDateString('ar-SY',{timeZone:'Asia/Damascus'}):''));
+ const buttons=add(card,'div','');buttons.className='between';
+ add(buttons,'button','تعديل',()=>{edit=r;fields.namedItem('label').value=r.label;fields.namedItem('url').value=r.url;fields.namedItem('active').checked=r.active;byId('save760').textContent='حفظ التعديل';fields.namedItem('label').focus()});
+ add(buttons,'button',r.active?'إيقاف':'تفعيل',()=>load('edit',{...r,active:!r.active})).className='alt';
+ add(buttons,'button','حذف',()=>{if(confirm('حذف '+r.label+' من مصادر الجمع فقط؟'))load('delete',r)}).className='alt'
+ }
+ }catch{if(a===n)info.textContent='تعذّر التحديث. تحقّق من الجلسة والرابط وعدم تكراره ثم حدّث القائمة.'}
+ finally{if(a===n)byId('save760').disabled=false}
+ }
+ if(form)form.onsubmit=e=>{
+ e.preventDefault();
+ try{
+ const u=new URL(fields.namedItem('url').value.trim());
+ if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.port||!/^[-a-z0-9.]+[.][a-z]{2,}$/.test(u.hostname)||/[.](local|internal|localhost)$/.test(u.hostname))throw Error();
+ if(!u.pathname.endsWith('/'))u.pathname+='/';
+ load(edit?'edit':'add',{...edit,label:fields.namedItem('label').value.trim(),url:u.href,active:fields.namedItem('active').checked})
+ }catch{info.textContent='أدخل رابط HTTPS عاماً دون معاملات أو بيانات دخول.'}
+ };
+ return {reset,load,clear}
 })();
