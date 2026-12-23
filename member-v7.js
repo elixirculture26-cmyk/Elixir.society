@@ -35,6 +35,7 @@ function pack(x){
  return {access:x.access_token,refresh:x.refresh_token,until:Number(x.expires_at)*1000||Date.now()+1000*(Number(x.expires_in)||3600)}
 }
 function leave(){
+ ++photoRevision;personPic='';if(el('memberPhoto'))el('memberPhoto').innerHTML='';
  ++version;clearForms();resetDirectory();remember(null);refreshing=null;member=null;posts=[];draft='';busy=false;
  KEY='elixir_network_v1';data=structuredClone(defaults);
  try{data=JSON.parse(localStorage.getItem(KEY))||data}catch{}
@@ -60,7 +61,65 @@ async function api(path,method,body){
  try{return await call(path,method,body,state.access)}
  catch(e){if(n!==version||e.status!==401)throw e;await renew();if(n!==version)throw Error('stale');return call(path,method,body,state.access)}
 }
+let personPic='',photoRevision=0;
+function profileAvatar(){
+ const root=el('memberPhoto');
+ if(!root)return;
+ root.innerHTML=picture756(personPic,member?.user_metadata?.display_name||'ع');
+}
+function picture756(pic,name){
+ return typeof pic==='string'&&/^\/9j\/[A-Za-z0-9+/=]+$/.test(pic)?'<img alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover" src="data:image/jpeg;base64,'+pic+'">':esc(Array.from(name||'ع')[0]);
+}
+async function loadPicture(){
+ const rev=++photoRevision,n=version;
+ personPic='';profileAvatar();
+ try{
+ const pic=await api('/rest/v1/rpc/elixir_photo756','POST',{op:'get',payload:null});
+ if(n!==version||rev!==photoRevision)return;
+ personPic=typeof pic==='string'?pic:'';
+ profileAvatar();
+ if(el('photoPreview')&&el('professional75')?.picEdit===undefined)el('photoPreview').innerHTML=picture756(personPic,data.profile.name);
+ }catch{if(n===version&&rev===photoRevision&&el('memberPhoto'))el('memberPhoto').title='تعذّر تحميل الصورة'}
+}
+async function preparePicture(file){
+ if(!['image/jpeg','image/webp','image/png'].includes(file.type)||file.size>10*1024*1024)throw Error();
+ const url=URL.createObjectURL(file);
+ try{
+ const img=new Image();img.src=url;await img.decode();
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const w=img.naturalWidth,h=img.naturalHeight,side=Math.min(w,h);
+ if(!side)throw Error();
+ for(const [size,q] of [[256,.85],[224,.75],[192,.68],[160,.55]]){
+ canvas.width=canvas.height=Math.min(size,side);
+ ctx.fillStyle='white';ctx.fillRect(0,0,size,size);
+ ctx.drawImage(img,(w-side)/2,(h-side)/2,side,side,0,0,canvas.width,canvas.height);
+ const pic=canvas.toDataURL('image/jpeg',q).split(',')[1];
+ if(pic&&pic.length<=32768&&pic.startsWith('/9j/'))return pic;
+ }
+ throw Error();
+ }finally{URL.revokeObjectURL(url)}
+}
+function editPicture(form){
+ const picker=el('photoFile'),preview=el('photoPreview'),hint=el('photoHint');
+ if(!picker)return;
+ const submit=form.querySelector('button[type=submit]');
+ let serial=0;
+ function setPic(pic){
+ form.picEdit=pic;
+ preview.innerHTML=picture756(pic,data.profile.name);
+ hint.textContent=pic?'معاينة الصورة الجديدة. اضغط حفظ الملف لاعتمادها.':'ستُزال الصورة عند حفظ الملف.';
+ }
+ picker.onchange=async()=>{
+ const file=picker.files[0];if(!file)return;
+ const n=++serial;submit.disabled=true;hint.textContent='جارٍ تجهيز الصورة…';
+ try{const pic=await preparePicture(file);if(n===serial)setPic(pic)}
+ catch{if(n===serial)hint.textContent='تعذّرت قراءة الصورة. اختر JPG أو PNG أو WebP حتى 10 ميغابايت.'}
+ finally{if(n===serial){submit.disabled=false;picker.value=''}}
+ };
+ el('clearPic').onclick=()=>{serial++;submit.disabled=false;picker.value='';setPic(null)};
+}
 function welcome(){
+ profileAvatar();
  el('identity').textContent='أهلاً بك، '+(member.user_metadata?.display_name||member.email?.split('@')[0]||'زميلنا')+' 👋';
  el('accountEmail').textContent=member.email||''
 }
@@ -81,7 +140,7 @@ async function enter(session,confirmed=false){
  data.profile.city=String(md.elixir_city??(data.profile.city==='سوريا'?'':data.profile.city));
  data.profile.privacy=md.elixir_visibility==='private'?'private':'members';
  el('login').hidden=true;el('intro').hidden=true;el('session').hidden=false;welcome();
- message(confirmed?'تم تأكيد بريدك وتسجيل دخولك بنجاح.':'تم تسجيل الدخول.');
+ message(confirmed?'تم تأكيد بريدك وتسجيل دخولك بنجاح.':'');loadPicture();
  if(!user.user_metadata?.display_name)el('feedback').textContent+=' اختر اسم العرض من «ملفي المهني» قبل النشر.';
  el('search').value='';el('main').replaceChildren();const shared=new URLSearchParams(location.hash.slice(1)).get('item');
  if(shared&&/^[a-f0-9-]{36}$/.test(shared)){history.replaceState(null,'',location.pathname);Desk.focusItem(shared);go('discover')}else go('feed');syncJobs()
@@ -113,12 +172,13 @@ function openProfile(){
  }
  const group=(title,body,after='')=>'<fieldset><legend>'+title+'</legend><div class="pair75">'+body+'</div>'+after+'</fieldset>';
  modal('<form class="profile75" id="professional75"><h3>تعديل الملف المهني</h3><p>يمكنك ترك الحقول الاختيارية فارغة. لا تُدخل بيانات مرضى أو أرقام وثائق.</p>'+
+ '<fieldset class="picBox"><legend>الصورة الشخصية</legend><div class="picRow"><div id="photoPreview" class="avatar">'+picture756(personPic,p.name)+'</div><div><button type="button" onclick="document.getElementById(\'photoFile\').click()">اختيار صورة</button> <button type="button" class="alt" id="clearPic">إزالة الصورة</button><input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></div></div><small id="photoHint" role="status">اختر صورة حتى 10 ميغابايت. تُقص من الوسط وتظهر للأعضاء حسب خصوصية ملفك.</small></fieldset>'+
  group('الهوية المهنية',field('pName','الاسم المهني *',p.name,80)+field('pRole','المسمى المهني',p.role,80)+field('pCity','المحافظة',p.city,60)+'<label>ظهور أول ثلاثة حقول في الدليل<select id="pPrivacy"><option value="members">للأعضاء</option><option value="private" '+(p.privacy==='private'?'selected':'')+'>خاص</option></select></label>')+
  '<small>التفاصيل التالية تُحفظ في حسابك ولا تُعرض في دليل الأعضاء. اسم صاحب المنشور يظهر على منشوراته.</small>'+extra('bio')+
  group('الخبرة والعمل',extra('sector')+extra('experience')+extra('work')+extra('availability'),more('jobs'))+extra('interest')+
  group('الدراسة والمؤهلات',extra('degree')+extra('university')+extra('year')+extra('languages'),more('studies'))+extra('skills')+extra('training')+
  '<div class="bar75"><span role="alert" id="professionalError"></span><button type="submit">حفظ الملف</button> <button type="button" class="alt" onclick="closeModal()">إلغاء</button></div></form>');
- const editor=el('professional75');
+ const editor=el('professional75');editPicture(editor);
  editor.onclick=e=>{
   const b=e.target.closest('button');
   if(!b)return;
@@ -150,11 +210,21 @@ function openProfile(){
  const name=el('pName').value.trim(),role=el('pRole').value.trim(),city=el('pCity').value.trim(),privacy=el('pPrivacy').value;
  if(!name||name.includes('@')||name==='عضو Elixir'){el('professionalError').textContent='أدخل اسماً مهنياً صالحاً.';return}
  const n=version;button.disabled=true;
+ if(el('photoFile')){el('photoFile').disabled=true;el('clearPic').disabled=true}
+ let detailsSaved=false;
  try{
  const u=await api('/auth/v1/user','PUT',{data:{display_name:name,elixir_profession:role,elixir_city:city,elixir_visibility:privacy,elixir_profile75:x}});
  if(n!==version)return;
- member=u;Object.assign(data.profile,{name,role,city,privacy,bio:x.bio,skills:x.skills});Object.assign(data.profile,x);resetDirectory();welcome();save();if(form===el('professional75'))closeModal();render();if(tab==='people')loadDirectory();notify('تم حفظ الملف المهني في حسابك.')
- }catch(err){if(form===el('professional75'))el('professionalError').textContent=reason(err);button.disabled=false}
+ member=u;Object.assign(data.profile,{name,role,city,privacy,bio:x.bio,skills:x.skills});Object.assign(data.profile,x);resetDirectory();welcome();save();detailsSaved=true;
+ if(form.picEdit!==undefined){
+ ++photoRevision;
+ const result=await api('/rest/v1/rpc/elixir_photo756','POST',{op:form.picEdit?'put':'remove',payload:form.picEdit});
+ if(n!==version)return;
+ if((result||null)!==form.picEdit)throw Error('photo');
+ personPic=result||'';profileAvatar();
+ }
+ if(form===el('professional75'))closeModal();render();if(tab==='people')loadDirectory();notify('تم حفظ الملف المهني في حسابك.')
+ }catch(err){if(form===el('professional75')){el('professionalError').textContent=detailsSaved?'تم حفظ بيانات الملف، وتعذّر تأكيد تغيير الصورة. أعد الحفظ.':reason(err);if(el('photoFile')){el('photoFile').disabled=false;el('clearPic').disabled=false}}button.disabled=false}
  }
 }
 function mode(signup){
