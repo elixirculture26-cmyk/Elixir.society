@@ -120,8 +120,7 @@ function editPicture(form){
 }
 function welcome(){
  profileAvatar();
- el('identity').textContent='أهلاً بك، '+(member.user_metadata?.display_name||member.email?.split('@')[0]||'زميلنا')+' 👋';
- el('accountEmail').textContent=member.email||''
+ el('identity').textContent='أهلاً بك، '+(String(member.user_metadata?.display_name||'').trim()||'زميلنا')+' 👋';
 }
 async function enter(session,confirmed=false){
  const n=++version;
@@ -141,7 +140,6 @@ async function enter(session,confirmed=false){
  data.profile.privacy=md.elixir_visibility==='private'?'private':'members';
  el('login').hidden=true;el('intro').hidden=true;el('session').hidden=false;welcome();
  message(confirmed?'تم تأكيد بريدك وتسجيل دخولك بنجاح.':'');loadPicture();Chat.refresh();
- if(!user.user_metadata?.display_name)el('feedback').textContent+=' اختر اسم العرض من «ملفي المهني» قبل النشر.';
  el('search').value='';el('main').replaceChildren();const shared=new URLSearchParams(location.hash.slice(1)).get('item');
  if(shared&&/^[a-f0-9-]{36}$/.test(shared)){history.replaceState(null,'',location.pathname);Desk.focusItem(shared);go('discover')}else go('feed');syncJobs()
 }
@@ -173,7 +171,8 @@ function openProfile(){
  const group=(title,body,after='')=>'<fieldset><legend>'+title+'</legend><div class="pair75">'+body+'</div>'+after+'</fieldset>';
  modal('<form class="profile75" id="professional75"><h3>تعديل الملف المهني</h3><p>يمكنك ترك الحقول الاختيارية فارغة. لا تُدخل بيانات مرضى أو أرقام وثائق.</p>'+
  '<fieldset class="picBox"><legend>الصورة الشخصية</legend><div class="picRow"><div id="photoPreview" class="avatar">'+picture756(personPic,p.name)+'</div><div><button type="button" onclick="document.getElementById(\'photoFile\').click()">اختيار صورة</button> <button type="button" class="alt" id="clearPic">إزالة الصورة</button><input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></div></div><small id="photoHint" role="status">اختر صورة حتى 10 ميغابايت. تُقص من الوسط وتظهر للأعضاء حسب خصوصية ملفك.</small></fieldset>'+
- group('الهوية المهنية',field('pName','الاسم المهني *',p.name,80)+field('pRole','المسمى المهني',p.role,80)+field('pCity','المحافظة',p.city,60)+'<label>ظهور أول ثلاثة حقول في الدليل<select id="pPrivacy"><option value="members">للأعضاء</option><option value="private" '+(p.privacy==='private'?'selected':'')+'>خاص</option></select></label>')+
+ group('الهوية المهنية',field('pName','الاسم المهني *',member.user_metadata?.display_name||'',80)+field('pRole','المسمى المهني',p.role,80)+field('pCity','المحافظة',p.city,60)+'<label>ظهور أول ثلاثة حقول في الدليل<select id="pPrivacy"><option value="members">للأعضاء</option><option value="private" '+(p.privacy==='private'?'selected':'')+'>خاص</option></select></label>')+
+ '<label>بريد تسجيل الدخول · خاص بحسابك<input id="privateMail763" dir="ltr" type="text" readonly value="'+esc(member.email||'')+'"></label><small>هذا البريد لا يظهر في دليل الأعضاء أو على منشوراتك.</small>'+
  '<small>التفاصيل التالية تُحفظ في حسابك ولا تُعرض في دليل الأعضاء. اسم صاحب المنشور يظهر على منشوراته.</small>'+extra('bio')+
  group('الخبرة والعمل',extra('sector')+extra('experience')+extra('work')+extra('availability'),more('jobs'))+extra('interest')+
  group('الدراسة والمؤهلات',extra('degree')+extra('university')+extra('year')+extra('languages'),more('studies'))+extra('skills')+extra('training')+
