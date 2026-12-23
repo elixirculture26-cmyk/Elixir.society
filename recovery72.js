@@ -76,11 +76,12 @@ async function change(){
  try{user=await auth('user','GET',null,token);if(!user.email)return expired()}
  catch(e){if(!token)return;if([401,403].includes(e.status))return expired();view('تعذّر التحقق من الرابط','<button id="retry72">إعادة المحاولة</button>');get('retry72').onclick=change;return}
  if(!token)return;
- view('تعيين كلمة مرور جديدة','<p>تأكد أن هذا بريدك قبل المتابعة</p><p id="who72" dir="ltr"></p><form id="form72"><label for="new72">كلمة جديدة من 8 محارف على الأقل</label><input id="new72" type="password" dir="ltr" minlength="8" autocomplete="new-password" required><label for="repeat72">تأكيد كلمة المرور</label><input id="repeat72" type="password" dir="ltr" autocomplete="new-password" required><button id="send72">حفظ كلمة المرور</button></form>');
+ view('تعيين كلمة مرور جديدة','<p>تأكد أن هذا بريدك قبل المتابعة</p><p id="who72" dir="ltr"></p><form id="form72"><label for="new72">كلمة جديدة من 12 محرفاً على الأقل</label><input id="new72" type="password" dir="ltr" minlength="12" autocomplete="new-password" required><label for="repeat72">تأكيد كلمة المرور</label><input id="repeat72" type="password" dir="ltr" autocomplete="new-password" required><button id="send72">حفظ كلمة المرور</button></form>');
  get('who72').textContent=user.email;
  toggle(get('repeat72'),[get('new72')]);
  action(async()=>{
  const password=get('new72').value;
+ if(Array.from(password).length<12){get('err72').textContent='اختر 12 محرفاً على الأقل.';return}
  if(password!==get('repeat72').value){get('err72').textContent='كلمتا المرور غير متطابقتين.';return}
  const updated=await auth('user','PUT',{password},token);
  if(!updated.id||updated.id!==user.id)throw Error();
