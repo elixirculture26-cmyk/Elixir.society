@@ -38,11 +38,15 @@ const Desk=(()=>{
  }
  function page(){
   const q=(admin?$('editorQuery'):$('search')).value.trim().toLowerCase();
-  const valid=rows.filter(r=>/^[a-f0-9-]{36}$/.test(r.id)&&Object.hasOwn(kinds,r.kind)&&(admin||r.until>=syDay(Date.now())));
+  const section=admin?'admin':typeof tab==='string'?tab:'discover';
+  const allowed=({jobs:['job','shift'],invest:['investment'],library:['science'],orgs:['org'],courses:['course'],research:['research']})[section];
+  const savedJobs=section==='jobs'&&jobView==='saved';
+  const valid=rows.filter(r=>(!allowed||allowed.includes(r.kind))&&(!savedJobs||r.flags?.includes('save'))).filter(r=>/^[a-f0-9-]{36}$/.test(r.id)&&Object.hasOwn(kinds,r.kind)&&(admin||r.until>=syDay(Date.now())));
   const options=admin?{...stages,flagged:'بلاغات وملكية'}:{all:'الكل',saved:'محفوظاتي'};
   const matches=(r,v)=>admin?(v==='flagged'?r.reports||r.claims?.length:r.stage===v):v==='all'||r.flags?.includes('save');
-  const scope=valid.filter(r=>matches(r,view)),items=scope.filter(r=>(!kind||r.kind===kind)&&[r.title,r.summary,r.area,r.url].join(' ').toLowerCase().includes(q));
-  return (admin?'<details><summary>آخر جمع آلي بتوقيت دمشق</summary>'+logs+'</details>':'')+'<div class="card"><div class="between"><h3>'+(admin?'مراجعة المصادر':'مختارات Elixir')+'</h3>'+button('refresh','تحديث')+'</div><div class="row">'+Object.entries(options).map(([v,l])=>button('view',l+' · '+valid.filter(r=>matches(r,v)).length,v,v===view)).join('')+'</div><div class="row">'+Object.entries({'':'كل الأقسام',...kinds}).map(([v,l])=>button('kind',l,v,v===kind)).join('')+'</div><p role="status">'+html(msg)+'</p></div>'+(items.map(card).join('')||'<section class="card">لا توجد مواد مطابقة حالياً.</section>')
+  const scope=valid.filter(r=>matches(r,view)),items=scope.filter(r=>(savedJobs||!kind||r.kind===kind)&&[r.title,r.summary,r.area,r.url].join(' ').toLowerCase().includes(q));
+  if(savedJobs)return '<h3>محفوظات المصادر الخارجية</h3><p role="status">'+html(msg)+'</p>'+items.map(card).join('');
+  return (admin?'<details><summary>آخر جمع آلي بتوقيت دمشق</summary>'+logs+'</details>':'')+'<div class="card"><div class="between"><h3>'+(admin?'مراجعة المصادر':'مختارات Elixir · '+items.length)+'</h3>'+button('refresh','تحديث')+'</div><div class="row">'+Object.entries(options).map(([v,l])=>button('view',l+' · '+valid.filter(r=>matches(r,v)).length,v,v===view)).join('')+'</div><div class="row">'+Object.entries({'':'كل الأقسام',...kinds}).filter(([v])=>!allowed||!v||allowed.includes(v)).map(([v,l])=>button('kind',l,v,v===kind)).join('')+'</div><p role="status">'+html(msg)+'</p></div>'+(items.map(card).join('')||(waiting||msg?'':'<section class="card">لا توجد مواد مطابقة حالياً.</section>'))
  }
  function act(op,id){
   if(op==='view'){view=id;repaint();return}
@@ -61,6 +65,6 @@ const Desk=(()=>{
   finally{$('batchFile').value=''}
  }
  function load(){return run(admin?'review':'list')}
- function route(key){kind=key==='invest'?'investment':key==='library'?'science':'';view='all';load()}
+ function route(key){kind='';view='all';repaint();return load()}
  return {act,page,load,reset,route,file,repaint}
 })();

@@ -113,35 +113,43 @@ let forms={},activeKinds={},loadProblem='';
 function clearForms(){Desk.reset();clearJobs();forms={};activeKinds={};loadProblem=''}
 const inputs={jobs:['عنوان الفرصة','المؤسسة','المحافظة'],research:['عنوان البحث','الباحث','المجال'],orgs:['اسم المؤسسة','المحافظة'],courses:['عنوان الفعالية','الجهة المنظمة','الموعد'],ads:['عنوان الإعلان','الجهة المعلنة']};
 function formFor(k){return forms[k]??={route_code:Object.keys(sections[k][1])[0],body:'',fields:[]}}
+function refreshCommunity(){
+ if(!member)return;
+ if(el('externalContent'))Desk.load();
+ if(Object.hasOwn(sections,tab))reloadPosts();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member)refreshCommunity()});
 function memberFeed(){
  const jobTop=tab==='jobs'?'<div id="jobTabs">'+jobNav()+'</div>':'';
  if(tab==='jobs'&&['agenda','alerts','sent','inbox'].includes(jobView))return jobTop+'<div id="jobPanel">'+jobPanel()+'</div>';
- if(tab==='jobs'&&jobView==='saved')return jobTop+'<h3>الفرص المحفوظة</h3><div id="items"></div>';
+ if(tab==='jobs'&&jobView==='saved')return jobTop+'<div id="externalContent">'+Desk.page()+'</div><h3>الفرص المحفوظة</h3><div id="items"></div>';
  const [name,types]=sections[tab],f=formFor(tab);
  const options=Object.entries(types).map(([v,label])=>'<option value="'+v+'" '+(f.route_code===v?'selected':'')+'>'+label+'</option>').join('');
  const extras=(inputs[tab]||[]).map((label,i)=>'<label>'+label+'<input maxlength="120" oninput="formFor(tab).fields['+i+']=this.value" value="'+esc(f.fields[i]||'')+'"></label>').join('');
  const buttons=Object.entries({'all':'الكل',...types}).map(([code,l])=>'<button class="mini '+((activeKinds[tab]||'all')===code?'':'alt')+'" onclick="filterKind(\''+code+'\')">'+l+'</button>').join('');
- return jobTop+'<section class="card postform"><div class="between"><h3>'+name+'</h3><button class="alt mini" onclick="openProfile()">'+esc(data.profile.name)+' · تعديل</button></div>'+
+ const external=['feed','jobs','research','courses','orgs'].includes(tab)?'<div id="externalContent">'+Desk.page()+'</div>':'';
+ const form='<section class="card postform"><div class="between"><h3>'+name+'</h3><button class="alt mini" onclick="openProfile()">'+esc(data.profile.name)+' · تعديل</button></div>'+
  (tab==='ads'?'<p class="notice">للإعلانات المهنية والمؤسسية فقط. لا تُرسل ترويجاً دوائياً أو بيانات مرضى.</p>':'')+
  (tab==='groups'?'<button class="alt mini" onclick="join(\''+f.route_code+'\')">'+(data.joinedGroups.includes(f.route_code)?'✓ ضمن مجموعاتي المحلية':'إضافة المجموعة إلى قائمتي المحلية')+'</button>':'')+
  '<label>'+(tab==='groups'?'اختر المجموعة':'نوع الطلب')+'<select id="targetKind" onchange="formFor(tab).route_code=this.value;render()">'+options+'</select></label>'+
  '<div class="dest">وجهة النشر · '+routeOf(f.route_code).text+'</div>'+extras+(tab==='jobs'?phoneField('jobPhone',f.phone||'')+timeEditor(f):'')+
- '<label>التفاصيل<textarea id="newPost" maxlength="3000" oninput="formFor(tab).body=this.value" placeholder="اكتب تفاصيل الطلب دون معلومات حساسة…">'+esc(f.body)+'</textarea></label><button id="sendShared" onclick="submitShared()" '+(busy?'disabled':'')+'>إرسال للمراجعة</button><div id="postInfo" role="status">'+esc(f.info||loadProblem)+'</div><p class="muted small">يظهر الطلب في هذا القسم للأعضاء بعد اعتماد الإدارة.</p></section>'+
- '<div class="between"><h3>منشورات '+name+'</h3><button class="alt mini" onclick="reloadPosts()">تحديث</button></div><div class="row">'+buttons+'</div><div id="items"></div>'
+ '<label>التفاصيل<textarea id="newPost" maxlength="3000" oninput="formFor(tab).body=this.value" placeholder="اكتب تفاصيل الطلب دون معلومات حساسة…">'+esc(f.body)+'</textarea></label><button id="sendShared" onclick="submitShared()" '+(busy?'disabled':'')+'>إرسال للمراجعة</button><div id="postInfo" role="status">'+esc(f.info||loadProblem)+'</div><p class="muted small">يظهر الطلب في هذا القسم للأعضاء بعد اعتماد الإدارة.</p></section>';
+ const compose='<details class="card" '+(f.body||f.fields.some(Boolean)?'open':'')+'><summary>＋ إضافة منشور في '+name+'</summary>'+form+'</details>';
+ return jobTop+compose+'<div class="between"><h3>منشورات الأعضاء · '+name+'</h3><button class="alt mini" onclick="refreshCommunity()">تحديث</button></div><div class="row">'+buttons+'</div><div id="items"></div>'+external
 }
 function filterKind(code){activeKinds[tab]=code;if(tab==='groups'&&code!=='all')formFor(tab).route_code=code;render()}
 function paintPosts(){
  const root=el('items');if(!root||!member||!Object.hasOwn(sections,tab))return;
  const labels={pending:'بانتظار المراجعة',approved:'منشور',rejected:'مرفوض'};
- const visible=posts.filter(p=>(tab!=='jobs'||jobView!=='saved'||(p.status==='approved'&&jobState?.saved.includes(p.id)))&&routeOf(p.route_code).key===tab&&(!activeKinds[tab]||activeKinds[tab]==='all'||activeKinds[tab]===p.route_code));
+ const visible=posts.filter(p=>(tab!=='jobs'||jobView!=='saved'||(p.status==='approved'&&jobState?.saved.includes(p.id)))&&(routeOf(p.route_code).key===tab||(tab==='feed'&&p.status==='approved'))&&(!activeKinds[tab]||activeKinds[tab]==='all'||activeKinds[tab]===p.route_code));
  root.innerHTML=matching(visible,(p,q)=>find(q,p.author,p.body,routeOf(p.route_code).text)).map(p=>{
  const id=String(p.id);let actions='';
  if(/^[a-f0-9-]{36}$/i.test(id)&&p.status==='approved'){
- if(tab==='jobs')actions=jobButtons(id);
+ if(tab==='jobs')actions=jobButtons(id);else if(tab==='feed'&&routeOf(p.route_code).key==='jobs')actions='<button onclick="switchJobs(&quot;browse&quot;)">فتح الوظائف والورديات</button>';
  if(tab==='ads')actions='<button class="alt mini" onclick="reportAd(\''+id+'\')">بلاغ محلي</button>'
  }
  return '<article class="card"><div class="between">'+chip(routeOf(p.route_code).text)+chip(labels[p.status]||'قيد التحقق')+'</div>'+(tab==='jobs'?period(slotFor(id)):'')+'<p style="white-space:pre-wrap">'+esc(p.body)+'</p><div class="between"><b>'+esc(p.author)+'</b><small>'+esc(new Date(p.created_at).toLocaleString('ar-SY'))+'</small></div>'+actions+'</article>'
- }).join('')||'<div class="card">لا توجد منشورات مطابقة في هذا القسم.</div>'
+ }).join('')||(el('externalContent')?'':'<div class="card">لا توجد منشورات مطابقة في هذا القسم.</div>')
 }
 const fields='id,author,body,status,created_at,route_code';
 async function reloadPosts(){
