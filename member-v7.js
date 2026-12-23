@@ -178,6 +178,7 @@ async function submitShared(){
  finally{if(n===version){busy=false;if(el('sendShared'))el('sendShared').disabled=false}}
 }
 async function start(){
+ if(window.elixirRecovering){remember(null);return}
  const hash=new URLSearchParams(location.hash.slice(1)),query=new URLSearchParams(location.search);
  const callback=['access_token','refresh_token','error','error_code','code','token_hash'].some(k=>hash.has(k)||query.has(k));
  if(callback)history.replaceState(null,'',location.pathname);

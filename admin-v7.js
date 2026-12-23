@@ -9,7 +9,7 @@ async function request(path,method='GET',body,auth=token){
  if(auth)headers.Authorization='Bearer '+auth;
  if(method==='PATCH')headers.Prefer='return=representation';
  const r=await fetch(cfg.url.replace(/\/$/,'')+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});
- if(!r.ok)throw Error(String(r.status));
+ if(!r.ok){const e=Error(String(r.status));try{e.reason=JSON.parse(t).error_code}catch{}throw e}
  const t=await r.text();return t?JSON.parse(t):null;
 }
 function resetSession(){Desk.reset();resetAudit();queue=[];for(const id of ["queueSearch","sectionFilter","statusFilter"])byId(id).value="";resetDirectory();byId("adminDirectory").replaceChildren();byId("adminSearch").value="";
@@ -41,7 +41,7 @@ byId('login').onsubmit=async e=>{
  }
  token=result.access_token;byId('login').hidden=true;byId('session').hidden=false;
  byId('identity').textContent=email;msg('');loadDirectory();await reloadPosts();
- }catch(e){if(seq===epoch)msg('تعذّر الدخول. تحقق من البريد وكلمة المرور وتأكيد الحساب وإعدادات الخدمة.')}
+ }catch(e){if(seq===epoch)msg(e.reason==='invalid_credentials'?'تحقق من البريد وكلمة المرور أو اختر «نسيت كلمة المرور؟».':e.reason==='email_not_confirmed'?'أكّد بريدك الإلكتروني أولاً.':e.message==='429'?'انتظر قليلاً قبل المحاولة مجدداً.':'تعذّر الاتصال بخدمة الدخول. أعد المحاولة.')}
 };
 const labels={pending:'بانتظار المراجعة',approved:'منشور',rejected:'مرفوض'};
 let queue=[],requestNumber=0;
