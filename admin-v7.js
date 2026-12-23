@@ -12,7 +12,7 @@ async function request(path,method='GET',body,auth=token){
  const t=await r.text();if(!r.ok){const e=Error(String(r.status));try{e.reason=JSON.parse(t).error_code}catch{}throw e}
  return t?JSON.parse(t):null;
 }
-function resetSession(){if(byId('memberCount')){byId('memberCount').textContent='…';byId('sourceCount').textContent='…'}Service75.reset();Desk.reset();resetAudit();queue=[];for(const id of ["queueSearch","sectionFilter","statusFilter"])byId(id).value="";resetDirectory();byId("adminDirectory").replaceChildren();byId("adminSearch").value="";
+function resetSession(){chatDesk759.reset();if(byId('memberCount')){byId('memberCount').textContent='…';byId('sourceCount').textContent='…'}Service75.reset();Desk.reset();resetAudit();queue=[];for(const id of ["queueSearch","sectionFilter","statusFilter"])byId(id).value="";resetDirectory();byId("adminDirectory").replaceChildren();byId("adminSearch").value="";
  epoch++;token='';byId('items').replaceChildren();byId('login').hidden=false;byId('session').hidden=true;
  if(adminPage)byId('panel').hidden=true;
 }
@@ -40,7 +40,7 @@ byId('login').onsubmit=async e=>{
  byId('panel').hidden=false;
  }
  token=result.access_token;byId('login').hidden=true;byId('session').hidden=false;
- byId('identity').textContent=email;msg('');Service75.start();loadDirectory();showPosts('sources');await reloadPosts();
+ byId('identity').textContent=email;msg('');Service75.start();chatDesk759.start();loadDirectory();showPosts('sources');await reloadPosts();
  }catch(e){if(seq===epoch)msg(e.reason==='invalid_credentials'?'تحقق من البريد وكلمة المرور أو اختر «نسيت كلمة المرور؟».':e.reason==='email_not_confirmed'?'أكّد بريدك الإلكتروني أولاً.':e.message==='429'?'انتظر قليلاً قبل المحاولة مجدداً.':'تعذّر الاتصال بخدمة الدخول. أعد المحاولة.')}
 };
 const labels={pending:'بانتظار المراجعة',approved:'منشور',rejected:'مرفوض'};
@@ -96,3 +96,56 @@ function showPosts(which){
   btn.setAttribute('aria-pressed',String(active));
  }
 }
+
+const chatDesk759=(()=>{
+ const call=(op,args={})=>request('/rest/v1/rpc/elixir_chat757','POST',{op,args});
+ const box=()=>byId('cases759'),list=()=>byId('list759'),count=()=>byId('count759');
+ let offset=0,seq=0,poll=0,watch=0;
+ function reset(){
+ clearInterval(watch);seq++;poll++;offset=0;
+ if(!box())return;
+ box().open=false;list().replaceChildren();count().textContent='—';byId('filter759').value='open';
+ }
+ async function update(){
+ if(!token||!box()||document.hidden)return;
+ const n=++poll;
+ try{const total=await call('count');if(n!==poll)return;
+ count().textContent=total?total+' بانتظار المراجعة':'لا تنبيهات جديدة';
+ count().style.color=total?'#b91c38':'#08776c'
+ }catch{if(n===poll)count().textContent='تعذّر تحديث العدد'}
+ }
+ function start(){if(!box())return;reset();update();watch=setInterval(update,30000)}
+ function toggle(){if(box().open)load(0);else{seq++;list().replaceChildren()}}
+ const date=t=>new Date(t).toLocaleString('ar-SY',{timeZone:'Asia/Damascus'});
+ function add(root,tag,text,click){
+ const e=document.createElement(tag);e.textContent=text;
+ if(click){e.type='button';e.onclick=click}
+ root.append(e);return e
+ }
+ async function load(skip=offset){
+ if(!token||!box().open)return;
+ const n=++seq,done=byId('filter759').value==='done',root=list();
+ offset=skip;root.textContent='جارٍ التحميل…';update();
+ try{
+ const rows=await call('cases',{done,skip});if(n!==seq)return;
+ root.textContent=rows.length?'':'لا توجد حالات في هذه الصفحة.';
+ for(const r of rows){
+ const card=add(root,'article','');card.className='card';
+ add(card,'strong',(r.report?'بلاغ عن رسالة':r.released?'حظر رُفع لاحقاً':'حظر نشط')+' · '+date(r.created));
+ add(card,'p',(r.report?'المبلّغ':'من قام بالحظر')+' — '+(r.reporter||'عضو')+' · '+r.actor);
+ add(card,'p',(r.report?'المرسل':'المحظور')+' — '+(r.subject||'عضو')+' · '+r.target);
+ if(r.report){add(card,'small','أُرسلت في '+date(r.sent));add(card,'blockquote',r.body).style.whiteSpace='pre-wrap'}
+ if(r.released)add(card,'p','رُفع الحظر في '+date(r.released));
+ if(done)add(card,'small','تمت المراجعة في '+date(r.reviewed));
+ else add(card,'button','إنهاء المراجعة',async e=>{
+ const btn=e.currentTarget;btn.disabled=true;
+ try{await call('review',{case_id:r.id});if(n===seq)load(0)}
+ catch{if(n===seq){btn.disabled=false;btn.textContent='تعذّر الحفظ · إعادة المحاولة'}}
+ })
+ }
+ if(skip)add(root,'button','السابق',()=>load(skip-30));
+ if(rows.length===30)add(root,'button','التالي',()=>load(skip+30))
+ }catch{if(n===seq)root.textContent='تعذّر عرض الحالات. تحقق من صلاحية الجلسة ثم أعد المحاولة.'}
+ }
+ return {start,reset,toggle,load}
+})();
