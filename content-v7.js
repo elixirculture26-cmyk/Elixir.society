@@ -2,8 +2,8 @@ const Desk=(()=>{
  const $=id=>document.getElementById(id),admin=!!$('panel'),kinds={job:'وظائف',shift:'ورديات',investment:'استثمار',org:'مؤسسات',science:'معرفة صيدلانية',research:'أبحاث',course:'دورات',news:'أخبار'};
  const stages={pending:'بانتظار المراجعة',published:'منشور',archived:'مؤرشف',expired:'منتهي'};
  const html=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- let logs='',rows=[],msg='',seq=0,waiting=false,kind='',view=admin?'pending':'all';
- function reset(){focus='';logs='';rows=[];msg='';seq++;waiting=false;kind='';view=admin?'pending':'all';if(admin){$('editorList').innerHTML='';$('editorQuery').value='';$('batchFile').value=''}}
+ let logs='',rows=[],msg='',seq=0,waiting=false,kind='',view='all';
+ function reset(){focus='';logs='';rows=[];msg='';seq++;waiting=false;kind='';view='all';if(admin){$('editorList').innerHTML='';$('editorQuery').value='';$('batchFile').value=''}}
  function repaint(){if(admin)$('editorList').innerHTML=page();else if($('externalContent'))$('externalContent').innerHTML=page()}
  async function run(op,args={}){
   if(waiting)return;
@@ -56,20 +56,26 @@ const Desk=(()=>{
   const savedPage=section==='saved';const allowed=({jobs:['job','shift'],invest:['investment'],library:['science'],orgs:['org'],courses:['course'],research:['research']})[section];
   const savedJobs=section==='jobs'&&jobView==='saved';
   const valid=rows.filter(r=>(!allowed||allowed.includes(r.kind))&&(!(savedJobs||savedPage)||r.flags?.includes('save'))).filter(r=>/^[a-f0-9-]{36}$/.test(r.id)&&Object.hasOwn(kinds,r.kind)&&(admin||r.until>=syDay(Date.now())));
-  const options=savedPage?{all:'المواد المحفوظة'}:admin?{...stages}:{all:'الكل',saved:'محفوظاتي'};
-  const matches=(r,v)=>admin?(v==='flagged'?r.reports||r.claims?.length:r.stage===v):v==='all'||r.flags?.includes('save');
+  const options=savedPage?{all:'المواد المحفوظة'}:admin?{all:'الكل',...stages}:{all:'الكل',saved:'محفوظاتي'};
+  const matches=(r,v)=>admin?(v==='all'||(v==='flagged'?r.reports||r.claims?.length:r.stage===v)):v==='all'||r.flags?.includes('save');
   const scope=valid.filter(r=>matches(r,view)),items=scope.filter(r=>(savedJobs||!kind||r.kind===kind)&&[r.title,r.summary,r.area,r.url].join(' ').toLowerCase().includes(q));
+  if(admin){
+   const order={pending:0,published:1,expired:2,archived:3};
+   items.sort((a,b)=>order[a.stage]-order[b.stage]);
+   const count=$('sourceCount');
+   if(count)count.textContent=waiting?'…':msg.startsWith('تعذّر')?'—':valid.filter(r=>r.stage==='published').length+' منشور · '+valid.filter(r=>r.stage==='pending').length+' للمراجعة';
+  }
   if(focus&&section==='discover'){
    const found=valid.find(r=>r.id===focus);
    return '<div class="card between"><b>مادة مشتركة</b>'+button('back','كل المختارات')+'</div>'+(found?card(found):'<p role="status">'+html(msg||'المادة غير متاحة أو انتهى عرضها.')+'</p>')
   }
   if(savedJobs)return '<h3>محفوظات المصادر الخارجية</h3><p role="status">'+html(msg)+'</p>'+items.map(card).join('');
-  return (admin?'<details><summary>آخر جمع آلي بتوقيت دمشق</summary>'+logs+'</details>':'')+'<div class="card"><div class="between"><h3>'+(admin?'مراجعة المصادر':'مختارات Elixir · '+items.length)+'</h3>'+button('refresh','تحديث')+'</div><div class="row">'+Object.entries(options).map(([v,l])=>button('view',l+' · '+valid.filter(r=>matches(r,v)).length,v,v===view)).join('')+'</div><div class="row">'+Object.entries({'':'كل الأقسام',...kinds}).filter(([v])=>!allowed||!v||allowed.includes(v)).map(([v,l])=>button('kind',l,v,v===kind)).join('')+'</div><p role="status">'+html(msg)+'</p></div>'+(items.map(card).join('')||(waiting||msg?'':'<section class="card">لا توجد مواد مطابقة حالياً.</section>'))
+  return (admin?'<details><summary>آخر جمع آلي بتوقيت دمشق</summary>'+logs+'</details>':'')+'<div class="card"><div class="between"><h3>'+(admin?'المعروض '+items.length+' من '+valid.length:'مختارات Elixir · '+items.length)+'</h3>'+button('refresh','تحديث')+'</div><div class="row">'+Object.entries(options).map(([v,l])=>button('view',l+' · '+valid.filter(r=>matches(r,v)).length,v,v===view)).join('')+'</div><div class="row">'+Object.entries({'':'كل الأقسام',...kinds}).filter(([v])=>!allowed||!v||allowed.includes(v)).map(([v,l])=>button('kind',l,v,v===kind)).join('')+'</div><p role="status">'+html(msg)+'</p></div>'+(items.map(card).join('')||(waiting||msg?'':'<section class="card">لا توجد مواد مطابقة حالياً.</section>'))
  }
  function act(op,id){
   if(op==='back'){focus='';repaint();return}
-  if(op==='view'){view=id;repaint();return}
-  if(op==='kind'){kind=id;repaint();return}
+  if(op==='view'){if(admin){kind='';$('editorQuery').value='';if(!waiting&&!msg.startsWith('تعذّر'))msg=''}view=id;repaint();return}
+  if(op==='kind'){if(admin&&!waiting&&!msg.startsWith('تعذّر'))msg='';kind=id;repaint();return}
   if(op==='refresh')return load();
   const r=rows.find(x=>x.id===id);if(!r)return;
   if(op==='claim'||op==='report')return Service75.showForm(op,'item',id);
