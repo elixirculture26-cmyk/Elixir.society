@@ -325,7 +325,12 @@ function paintPosts(){
 const fields='id,author,body,status,created_at,route_code';
 async function reloadPosts(){
  const n=version,r=++revision;if(!member)return;
- try{const rows=await fetchAllPosts(path=>api(path.replace('select=id,author','select=id,owner_id,author')));if(n!==version||r!==revision)return;
+ try{const rows=await fetchAllPosts(path=>api(path));if(n!==version||r!==revision)return;
+ if(rows.some(p=>p.status==='rejected')){
+ const mine=await api('/rest/v1/rpc/elixir_support764','POST',{op:'mine',args:{}}).catch(()=>[]);
+ if(n!==version||r!==revision)return;
+ for(const p of rows)if(p.status==='rejected'&&Array.isArray(mine)&&mine.includes(p.id))p.owner_id=member.id;
+ }
  posts=rows;loadProblem='';paintPosts();if(tab==='jobs'&&jobView==='agenda')redrawJobs();if(el('postInfo'))postMsg(formFor(tab).info||'')}
  catch(e){if(n===version&&r===revision){loadProblem='تعذّر تحميل الطلبات. تحقق من تنفيذ Elixir-Sections.sql واتصالك.';if(el('postInfo'))postMsg(loadProblem);else message(loadProblem)}}
 }
