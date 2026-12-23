@@ -378,8 +378,8 @@ const Chat=(()=>{
  }
  function page(){
  const header='<div class="between"><h3>'+esc(peer?name:'الرسائل المهنية')+'</h3>'+(peer?'<button class="alt mini" onclick="Chat.back()">كل المحادثات</button>':'<button onclick="go(&quot;people&quot;)">＋ مراسلة عضو</button>')+'</div>';
- return '<section class="card dm757">'+header+'<p class="muted small">محادثات بين عضوين. تجنّب مشاركة بيانات المرضى والمعلومات الحساسة.</p><div id="dmError" role="status"></div>'+
- (!peer?'<div id="dmInbox">'+inbox()+'</div>':'<div class="between"><button id="dmOld" hidden class="alt mini" onclick="Chat.refresh(true)">رسائل أقدم</button><button id="dmBlock" class="alt mini" hidden></button></div><div id="dmLines" role="log">جارٍ التحميل…</div><div id="dmInfo"></div><form id="dmForm" hidden><label>رسالتك<textarea required maxlength="2000" rows="3" id="dmBody" placeholder="اكتب رسالة…" oninput="Chat.draft(this.value)">'+esc(drafts.get(peer)||'')+'</textarea></label><button type="submit">إرسال</button></form>')+'<button class="alt mini" onclick="Chat.refresh()">تحديث الرسائل</button></section>'
+ return '<section class="card dm757">'+header+'<p class="muted small">عند الحظر تُبلّغ الإدارة بهوية الطرفين دون نصوص. عند الإبلاغ يطّلع المشرف على الرسالة المحددة فقط. تجنّب مشاركة بيانات المرضى والمعلومات الحساسة.</p><div id="dmError" role="status"></div>'+
+ (!peer?'<details ontoggle="if(this.open)Chat.blocked(this.lastElementChild)"><summary style="cursor:pointer;padding:10px">المحظورون</summary><div></div></details><div id="dmInbox">'+inbox()+'</div>':'<div class="between"><button id="dmOld" hidden class="alt mini" onclick="Chat.refresh(true)">رسائل أقدم</button><button id="dmBlock" class="alt mini" hidden></button></div><div id="dmLines" role="log">جارٍ التحميل…</div><div id="dmInfo"></div><form id="dmForm" hidden><label>رسالتك<textarea required maxlength="2000" rows="3" id="dmBody" placeholder="اكتب رسالة…" oninput="Chat.draft(this.value)">'+esc(drafts.get(peer)||'')+'</textarea></label><button type="submit">إرسال</button></form>')+'<button class="alt mini" onclick="Chat.refresh()">تحديث الرسائل</button></section>'
  }
  async function refresh(past=false){
  if(!member||document.hidden)return;
@@ -398,13 +398,13 @@ const Chat=(()=>{
  if(!past&&history.length&&t.rows.length&&!history.some(m=>m.id===t.rows[0].id)){history=[];older=t.rows.length===50}
  history=Array.from(new Map([...history,...t.rows].map(m=>[m.id,m])).values()).sort((a,b)=>a.id-b.id);
  const end=box.scrollHeight-box.scrollTop-box.clientHeight<48,prev=box.scrollHeight;
- const lines=history.map(m=>'<div class="bubble757 '+(m.mine?'mine':'')+'"><b>'+esc(m.mine?'أنت':name)+'</b><div dir="auto">'+esc(m.body)+'</div><small>'+stamp(m.sent)+(m.mine?(m.seen?' · قُرئت':' · أُرسلت'):'')+'</small></div>').join('')||'ابدأ المحادثة برسالة مهنية.';
+ const lines=history.map(m=>'<div class="bubble757 '+(m.mine?'mine':'')+'"><b>'+esc(m.mine?'أنت':name)+'</b><div dir="auto">'+esc(m.body)+'</div><small>'+stamp(m.sent)+(m.mine?(m.seen?' · قُرئت':' · أُرسلت'):'')+'</small>'+(m.mine?'':'<button type="button" class="alt mini" onclick="Chat.report('+Number(m.id)+',this)">إبلاغ عن الرسالة</button>')+'</div>').join('')||'ابدأ المحادثة برسالة مهنية.';
  if(box.lastLines!==lines){box.innerHTML=lines;if(past)box.scrollTop+=box.scrollHeight-prev;else if(end||!box.lastLines)box.scrollTop=box.scrollHeight;box.lastLines=lines}
  el('dmOld').hidden=!older;
  const form=el('dmForm'),b=el('dmBlock');
  form.hidden=!t.allowed;form.onsubmit=send;form.querySelector('button').disabled=sending.has(id);
  b.hidden=false;b.textContent=t.blocked?'إلغاء الحظر':'حظر العضو';
- b.onclick=async()=>{if(!confirm(b.textContent+'؟'))return;b.disabled=true;try{await rpc(t.blocked?'unblock':'block',{peer:id});await refresh()}catch{notify('تعذّر تحديث الحظر.')}finally{b.disabled=false}};
+ b.onclick=()=>changeBlock(id,t.blocked,b);
  el('dmInfo').textContent=t.allowed?'':t.blocked?'حظرت هذا العضو.':data.profile.privacy==='private'?'فعّل ظهور ملفك للأعضاء للمراسلة.':'المراسلة غير متاحة حالياً.';
  el('dmError').textContent='';
  if(!past&&!document.hidden&&document.hasFocus()&&box.getBoundingClientRect().top<window.innerHeight&&box.getBoundingClientRect().bottom>0&&box.scrollHeight-box.scrollTop-box.clientHeight<48&&history.some(m=>!m.mine&&!m.seen)){
@@ -432,7 +432,37 @@ const Chat=(()=>{
  }
  window.setInterval(()=>{if(member&&!document.hidden)refresh()},15000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
- return {reset,page,start,back,refresh,draft:v=>drafts.set(peer,v)}
+ async function changeBlock(id,undo,btn,list){
+ if(!confirm(undo?'إلغاء حظر هذا العضو؟ سيظهر رفع الحظر للإدارة.':'إيقاف المراسلة بينكما؟ ستُبلّغ الإدارة بالحظر واسمَي الطرفين دون محتوى المحادثة.'))return;
+ const g=generation;btn.disabled=true;
+ try{
+ await rpc(undo?'unblock':'block',{peer:id});
+ if(g!==generation)return;
+ notify(undo?'أُلغي الحظر':'تم الحظر وإبلاغ الإدارة');
+ if(list)await blocked(list);else await refresh()
+ }catch{if(g===generation)notify('تعذّر تحديث الحظر. حاول مجدداً.')}finally{btn.disabled=false}
+ }
+ async function blocked(box){
+ const g=generation;box.textContent='جارٍ التحميل…';
+ try{
+ const rows=await rpc('blocked');
+ if(g!==generation||!box.isConnected)return;
+ box.textContent=rows.length?'':'لم تحظر أي عضو.';
+ for(const row of rows){
+ const line=document.createElement('div'),btn=document.createElement('button');
+ line.className='between';line.textContent=row.name||'عضو · '+row.peer.slice(0,8);
+ btn.textContent='إلغاء الحظر';btn.className='alt mini';btn.onclick=()=>changeBlock(row.peer,true,btn,box);
+ line.append(btn);box.append(line)
+ }
+ }catch{box.textContent='تعذّر تحميل المحظورين. أغلق القائمة وافتحها مجدداً.'}
+ }
+ async function report(mid,btn){
+ if(!peer||!confirm('إرسال هذه الرسالة وحدها مع اسمَي الطرفين وتاريخها إلى الإدارة للمراجعة؟ لا يؤدي الإبلاغ إلى الحظر تلقائياً.'))return;
+ const g=generation;btn.disabled=true;
+ try{await rpc('report',{mid,peer});if(g===generation){btn.textContent='تم الإبلاغ';notify('وصل البلاغ إلى الإدارة')}}
+ catch{btn.disabled=false;if(g===generation)notify('تعذّر الإبلاغ. حاول مجدداً.')}
+ }
+ return {reset,page,start,back,refresh,blocked,report,draft:v=>drafts.set(peer,v)}
 })();
 
 start();
