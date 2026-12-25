@@ -5,7 +5,7 @@
 ## النشر
 ارفع محتويات المجلد إلى الاستضافة. ملف `.assetsignore` يمنع Cloudflare من نشر ما لا يخص الزوار. عند الرفع اليدوي لا ترفع: `.claude` و`tools` و`sql` و`README.md` و`.oxlintrc.json`.
 
-`config.js` يحوي رابط المشروع ومفتاح النشر العام فقط. لا تضع فيه مفتاح `secret` أو `service_role`. إذا تغيّر رابط Supabase فعدّله أيضاً في `_headers`، وإذا تغيّر عنوان الموقع فعدّله في `js/core/config.js`.
+`config.js` يحوي رابط المشروع ومفتاح النشر العام ومفتاح Turnstile العام (Site Key) فقط. مفتاح Turnstile السري مكانه إعدادات Supabase. إذا أضفت نطاقاً للموقع فأضفه في Hostname Management داخل Turnstile. لا تضع فيه مفتاح `secret` أو `service_role`. إذا تغيّر رابط Supabase فعدّله أيضاً في `_headers`، وإذا تغيّر عنوان الموقع فعدّله في `js/core/config.js`.
 
 ## البنية
 | المجلد | المسؤولية |
@@ -25,7 +25,7 @@
 - إخفاء زر ليس حماية. الصلاحية يقررها الخادم دائماً.
 
 ## ملفات SQL
-الترتيب لمشروع جديد: `setup` ثم `Elixir-Members` ثم `Elixir-Sections` ثم `Elixir-Calendar` ثم `Elixir-Content` ثم `Elixir-Security-78` ثم `Elixir-Security-79`. هذه الملفات لا تكفي وحدها: دوال الرسائل والدعم والصور والبلاغات والتسجيل موجودة في Supabase فقط. استخرج نسخة منها بـ `Elixir-Export.sql` واحفظها هنا.
+الترتيب لمشروع جديد: `setup` ثم `Elixir-Members` ثم `Elixir-Sections` ثم `Elixir-Calendar` ثم `Elixir-Content` ثم `Elixir-Security-78` ثم `Elixir-Security-79` ثم `Elixir-Security-80`. هذه الملفات لا تكفي وحدها: دوال الرسائل والدعم والصور والبلاغات والتسجيل موجودة في Supabase فقط. استخرج نسخة منها بـ `Elixir-Export.sql` واحفظها هنا.
 
 ## الاختبار
 ```

@@ -1,3 +1,4 @@
+import { captchaProblem, withCaptcha } from '../core/captcha.js';
 import { configured } from '../core/config.js';
 import { byId } from '../core/dom.js';
 import { http } from '../core/http.js';
@@ -56,6 +57,8 @@ async function checkIdle(event) {
 }
 
 function loginProblem(error) {
+  const captcha = captchaProblem(error);
+  if (captcha) return captcha;
   if (error.reason === 'invalid_credentials') return 'تحقق من البريد وكلمة المرور أو اختر «نسيت كلمة المرور؟».';
   if (error.reason === 'email_not_confirmed') return 'أكّد بريدك الإلكتروني أولاً.';
   if (error.status === 429) return 'انتظر قليلاً قبل المحاولة مجدداً.';
@@ -64,14 +67,17 @@ function loginProblem(error) {
 
 async function login(event) {
   event.preventDefault();
-  if (!configured) return;
+  if (!configured || byId('submitLogin').disabled) return;
   const attempt = ++epoch;
   const email = byId('mail').value.trim();
   const password = byId('pass').value;
-  byId('pass').value = '';
+  byId('submitLogin').disabled = true;
   message('جارٍ التحقق…');
   try {
-    const result = await http('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+    const body = await withCaptcha(byId('captcha'), { email, password });
+    if (attempt !== epoch) return;
+    byId('pass').value = '';
+    const result = await http('/auth/v1/token?grant_type=password', { method: 'POST', body });
     if (attempt !== epoch) return;
     // إخفاء اللوحة تنظيم للواجهة فقط. كل عملية يتحقق الخادم من صلاحيتها.
     const roles = await http('/rest/v1/elixir_admins?select=user_id&limit=1', { bearer: result.access_token });
@@ -89,6 +95,8 @@ async function login(event) {
     for (const hook of enterHooks) hook();
   } catch (error) {
     if (attempt === epoch) message(loginProblem(error));
+  } finally {
+    byId('submitLogin').disabled = false;
   }
 }
 

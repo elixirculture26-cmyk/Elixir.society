@@ -18,7 +18,7 @@ class Backend:
     """يرد على طلبات الواجهة ويسجلها. hostile=True يملأ كل نص بحمولة حقن."""
 
     def __init__(self, hostile=False):
-        self.hostile, self.calls, self.fail = hostile, [], {}
+        self.hostile, self.calls, self.fail, self.used = hostile, [], {}, set()
 
     def t(self, text):
         return XSS if self.hostile else text
@@ -110,8 +110,6 @@ class Backend:
             return [{"title": t("إعلان منتهٍ"), "earliest": t("2027-01-10")}]
         if name == "elixir_photo756":
             return t("") if op == "get" else None
-        if name == "elixir_gate760":
-            return {"id": uid(900), "pixels": [[10, 10], [20, 20]]} if op == "new" else "proof"
         if name == "elixir_post_owners78":
             names = {r["id"]: r["author"] for r in self.posts()}
             return [{"id": i, "owner": PEER, "account_name": self.t("اسم مختلف") if i == uid(6) else names.get(i)} for i in body["ids"]]
@@ -127,6 +125,12 @@ class Backend:
         for key, status in self.fail.items():
             if key in path:
                 return reply({"code": "PT422" if status == 422 else "x"}, status)
+        guarded = "grant_type=password" in path or "/signup" in path or "/recover" in path
+        if guarded:
+            proof = body.get("gotrue_meta_security", {}).get("captcha_token")
+            if not proof or proof in self.used:
+                return reply({"error_code": "captcha_failed"}, 400)
+            self.used.add(proof)
         if "/auth/v1/user" in path:
             user = self.user(token)
             if req.method == "PUT":
@@ -144,6 +148,19 @@ class Backend:
             return reply([{"id": uid(6)}] if req.method == "PATCH" else self.posts())
         name = path.split("/rpc/")[1].split("?")[0]
         return reply(self.rpc(name, body.get("op"), {**body, "_path": path}))
+
+
+TURNSTILE = """
+window.turnstile = { n: 0, live: new Set(), mode: window.TS_MODE || 'ok',
+  render(box, o) { const id = 'w' + ++this.n; this.live.add(id); window.TS_KEY = o.sitekey;
+    setTimeout(() => window.TS_MODE ? o['error-callback'](window.TS_MODE) : o.callback('token-' + this.n), 30); return id; },
+  remove(id) { this.live.delete(id); } };
+"""
+
+
+def turnstile(route):
+    """نسخة وهمية من سكربت Cloudflare."""
+    route.fulfill(status=200, content_type="text/javascript", body=TURNSTILE)
 
 
 def serve(root):

@@ -94,6 +94,7 @@ blockquote { padding: var(--s3); border-radius: var(--radius); background: var(-
 @media (prefers-reduced-motion: reduce) { .sheet, #toast { transform: none; } }
 
 #login { max-width: 460px; }
+.captcha:not(:empty) { margin-block-start: var(--s3); }
 label:has(+ input) { margin-block-end: 0; }
 #feedback:not(:empty) { margin-block: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--radius); background: var(--mint); color: #08564f; }
 @media (max-width: 520px) { .card { padding: var(--s4); } .sheet { padding: var(--s4); } .form-actions.sticky { inset-block-end: calc(-1 * var(--s4)); margin-block-end: calc(-1 * var(--s4)); } }

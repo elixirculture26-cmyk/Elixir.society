@@ -1,4 +1,5 @@
 import { configured } from '../core/config.js';
+import { captchaProblem, withCaptcha } from '../core/captcha.js';
 import { add, byId } from '../core/dom.js';
 import { actions } from '../core/actions.js';
 import { recovering } from '../shared/recovery.js';
@@ -7,69 +8,28 @@ import { message, reason } from './messages.js';
 import { nameProblem } from './names.js';
 
 let registering = false;
-let challenge = '';
-let gateSerial = 0;
-const gate = (op, args = {}) => publicCall('/rest/v1/rpc/elixir_gate760', 'POST', { op, args });
 const policyVersion = '7.6';
 
 const setBusy = busy => {
   byId('submitLogin').disabled = byId('signup').disabled = busy;
 };
 
-async function newChallenge() {
-  const current = ++gateSerial;
-  const status = byId('gateStatus');
-  const context = byId('gateImage').getContext('2d');
-  challenge = '';
-  byId('gateAnswer').value = '';
-  status.textContent = 'جارٍ تجهيز الصورة…';
-  try {
-    context.clearRect(0, 0, 220, 60);
-    const image = await gate('new');
-    if (current !== gateSerial || !registering) return;
-    context.fillStyle = '#bad8d3';
-    for (let i = 0; i < 110; i++) context.fillRect(Math.random() * 219, Math.random() * 59, 2, 2);
-    context.fillStyle = '#064a46';
-    for (const [x, y] of image.pixels) context.fillRect(x, y, 5.5, 5.5);
-    challenge = image.id;
-    status.textContent = 'صالح لخمس دقائق';
-  } catch (error) {
-    if (current === gateSerial) status.textContent = error.status === 429 ? 'انتظر خمس دقائق ثم أعد المحاولة.' : 'تعذّر تحميل الاختبار. اضغط تغيير الصورة.';
-  }
-}
-
 function setMode(signup) {
   registering = signup;
-  byId('gate').disabled = byId('gate').hidden = !signup;
+  byId('terms').disabled = byId('terms').hidden = !signup;
   byId('acceptPrivacy').checked = byId('acceptRules').checked = false;
   byId('nameBox').hidden = !signup;
   byId('displayName').required = signup;
   byId('pass').autocomplete = signup ? 'new-password' : 'current-password';
   byId('signup').textContent = signup ? 'لدي حساب بالفعل' : 'إنشاء حساب جديد';
   byId('submitLogin').textContent = signup ? 'إنشاء الحساب' : 'تسجيل الدخول';
-  if (signup) newChallenge();
-  else {
-    gateSerial++;
-    challenge = '';
-    byId('gateAnswer').value = '';
-  }
 }
 
-const westernDigits = text => text.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
-
-/** يتحقق من نموذج التسجيل ويعيد إثبات الاختبار، أو يعرض السبب ويعيد null. */
-async function registrationProof(email, password, name) {
-  const refuse = text => (message(text), null);
-  if (Array.from(password).length < 12) return refuse('اختر كلمة مرور من 12 محرفاً على الأقل.');
-  const invalidName = nameProblem(name);
-  if (invalidName) return refuse(invalidName);
-  if (!byId('acceptPrivacy').checked || !byId('acceptRules').checked) return refuse('اقرأ السياستين وأكّد الموافقة للمتابعة.');
-  const answer = westernDigits(byId('gateAnswer').value);
-  if (!challenge || !/^\d{6}$/.test(answer)) return refuse('أدخل أرقام الصورة الستة، أو اضغط تغيير الصورة.');
-  const proof = await gate('check', { id: challenge, answer, email, policy: policyVersion });
-  if (proof) return proof;
-  newChallenge();
-  return refuse('رمز التحقق غير صحيح أو انتهت صلاحيته. جرّب الصورة الجديدة.');
+/** سبب رفض نموذج التسجيل، أو نص فارغ إذا كان جاهزاً. */
+function registrationProblem(password, name) {
+  if (Array.from(password).length < 12) return 'اختر كلمة مرور من 12 محرفاً على الأقل.';
+  if (!byId('acceptPrivacy').checked || !byId('acceptRules').checked) return 'اقرأ السياستين وأكّد الموافقة للمتابعة.';
+  return nameProblem(name);
 }
 
 async function submit(event) {
@@ -78,17 +38,14 @@ async function submit(event) {
   const email = byId('mail').value.trim();
   const password = byId('pass').value;
   const name = byId('displayName').value.trim();
+  const problem = registering && registrationProblem(password, name);
+  if (problem) return message(problem);
   setBusy(true);
   message('جارٍ التحقق…');
   try {
-    let result;
-    if (registering) {
-      const proof = await registrationProof(email, password, name);
-      if (!proof) return;
-      result = await publicCall('/auth/v1/signup', 'POST', { email, password, data: { display_name: name, signup760: proof, policy760: policyVersion } });
-    } else {
-      result = await publicCall('/auth/v1/token?grant_type=password', 'POST', { email, password });
-    }
+    const account = registering ? { email, password, data: { display_name: name, policy760: policyVersion } } : { email, password };
+    const body = await withCaptcha(byId('captcha'), account);
+    const result = await publicCall(registering ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', 'POST', body);
     byId('pass').value = '';
     if (!result?.access_token) {
       setMode(false);
@@ -96,8 +53,7 @@ async function submit(event) {
     }
     await enter(toSession(result));
   } catch (error) {
-    if (registering) newChallenge();
-    message(reason(error));
+    message(captchaProblem(error) || reason(error));
   } finally {
     setBusy(false);
   }
@@ -182,4 +138,4 @@ async function logoutEverywhere() {
   }
 }
 
-actions('click', { logout, logoutEverywhere, newChallenge });
+actions('click', { logout, logoutEverywhere });

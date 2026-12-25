@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="referrer" content="no-referrer">
+  <meta name="referrer" content="strict-origin">
   <meta name="theme-color" content="#087f78">
   <meta name="description" content="Elixir شبكة الصيادلة المهنية في سوريا: علاقات وفرص عمل وأبحاث ودورات">
   <title>Elixir | المجتمع الصيدلاني</title>
@@ -60,16 +60,14 @@
       <input id="mail" type="email" dir="ltr" autocomplete="username" required>
       <label for="pass">كلمة المرور</label>
       <input id="pass" type="password" dir="ltr" autocomplete="current-password" required>
-      <fieldset id="gate" hidden disabled>
+      <fieldset id="terms" hidden disabled>
         <legend>إكمال التسجيل</legend>
         <small>استخدم كلمة مرور من 12 محرفاً على الأقل.</small>
         <button type="button" class="alt mini" data-click="openPolicy">قراءة السياسات</button>
         <label class="check"><input required type="checkbox" id="acceptPrivacy"><span>أوافق على سياسة الخصوصية ومعالجة بياناتي.</span></label>
         <label class="check"><input required type="checkbox" id="acceptRules"><span>أوافق على قواعد النشر ومراجعة البلاغات وتتبع حالة الرسائل والحظر.</span></label>
-        <canvas id="gateImage" width="220" height="60" aria-label="اختبار مرئي من ستة أرقام"></canvas>
-        <div class="row"><button type="button" class="mini alt" data-click="newChallenge">تغيير الصورة</button><small id="gateStatus" role="status"></small></div>
-        <label>اكتب الأرقام الستة من اليسار إلى اليمين<input id="gateAnswer" required inputmode="numeric" dir="ltr" autocomplete="off" maxlength="6"></label>
       </fieldset>
+      <div id="captcha" class="captcha"></div>
       <div class="form-actions"><button id="submitLogin">تسجيل الدخول</button><button type="button" class="alt" id="signup">إنشاء حساب جديد</button></div>
       <button type="button" class="link" id="forgot">نسيت كلمة المرور؟</button>
     </form>
@@ -93,7 +91,7 @@
   <details id="policy">
     <summary>سياسة الخصوصية وقواعد الاستخدام · 7.6</summary>
     <h3>الحساب والبيانات</h3>
-    <p>Elixir مجتمع مهني للصيادلة. استخدم بريداً يخصك وقدّم معلومات صحيحة. تأكيد البريد واختبار التحقق لا يثبتان الترخيص المهني. نعالج البريد وبيانات الحساب والملف والصورة والمنشورات والمحفوظات والطلبات والمراسلات لتشغيل الخدمة ومكافحة الإساءة، عبر Supabase وCloudflare. نسجّل وقت الموافقة وإصدار السياسة ونستخدم معرّفاً مؤقتاً مشتقاً من بيانات الاتصال للحد من محاولات التسجيل.</p>
+    <p>Elixir مجتمع مهني للصيادلة. استخدم بريداً يخصك وقدّم معلومات صحيحة. تأكيد البريد واختبار التحقق لا يثبتان الترخيص المهني. نعالج البريد وبيانات الحساب والملف والصورة والمنشورات والمحفوظات والطلبات والمراسلات لتشغيل الخدمة ومكافحة الإساءة، عبر Supabase وCloudflare. نسجّل وقت الموافقة وإصدار السياسة وتفحص خدمة Cloudflare Turnstile إشارات من المتصفح والاتصال عند الدخول والتسجيل واستعادة كلمة المرور لمنع البرامج الآلية.</p>
     <p>يرى الأعضاء الاسم والمعلومات المهنية المتاحة حسب إعدادات الظهور. إخفاء الملف لا يسحب ما شاركته سابقاً. تظهر بيانات التقديم للجهات المعنية والإدارة. السيرة المعدّلة ووصف الوظيفة يعالجان على جهازك، ولا يُرسلان تلقائياً لأصحاب العمل.</p>
 <h3>النشر والمراجعة</h3>
     <p>لا تنشر بيانات مرضى أو محتوى مسيئاً أو مضللاً أو منتحلاً أو إعلانات مخالفة أو مواد بلا حق نشر. للإدارة مراجعة الطلبات وقبولها أو رفضها أو سحبها، وتقييد الحساب أو حظره عند الإساءة. المواد العلمية للنقاش المهني. تحقّق من الفرص الخارجية وشروطها قبل التعامل.</p>
@@ -104,7 +102,7 @@
     
     <button type="button" class="alt mini" data-click="closePolicy">العودة إلى الحساب</button>
   </details>
-  <p class="muted version">Elixir · الإصدار 7.8.0 · الحساب والمنشورات وطلبات التوظيف ومحفوظات الفرص والرسائل مرتبطة بالخادم · بقية الميزات محلية للتجربة</p>
+  <p class="muted version">Elixir · الإصدار 7.9.0 · الحساب والمنشورات وطلبات التوظيف ومحفوظات الفرص والرسائل مرتبطة بالخادم · بقية الميزات محلية للتجربة</p>
 </footer>
 
 <dialog id="modal" class="sheet"><div id="modalContent"></div></dialog>

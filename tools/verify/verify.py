@@ -11,7 +11,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from mock_backend import PEER, Backend, serve, uid
+from mock_backend import PEER, Backend, serve, turnstile, uid
 
 ROOT = Path(__file__).resolve().parents[2]
 SECTIONS = "feed saved discover invest library people orgs jobs groups research courses messages ads dashboard".split()
@@ -30,6 +30,7 @@ class Session:
         self.url, self.backend, self.errors, self.dialogs = url, Backend(hostile), [], []
         self.context = browser.new_context(viewport={"width": size[0], "height": size[1]}, locale="ar")
         self.context.route("https://*.supabase.co/**", self.backend.handle)
+        self.context.route("https://challenges.cloudflare.com/**", turnstile)
         self.page = self.context.new_page()
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.page.on("console", lambda m: m.type == "error" and "status of 4" not in m.text and self.errors.append(m.text))
@@ -64,7 +65,7 @@ def static_checks():
     secrets = [f.name for f in [*code, ROOT / "config.js"] if re.search(r"sb_secret_|service_role|eyJ[\w-]{20}", f.read_text(encoding="utf8"))]
     check("لا توجد مفاتيح سرية", not secrets, secrets)
     csp = (ROOT / "_headers").read_text(encoding="utf8")
-    check("سياسة CSP تمنع الكود المضمّن", "script-src 'self';" in csp and "script-src-attr 'none'" in csp)
+    check("سياسة CSP تمنع الكود المضمّن", "script-src 'self' https://challenges.cloudflare.com;" in csp and "script-src-attr 'none'" in csp)
 
 
 def security(browser, url):
@@ -211,14 +212,14 @@ def member(browser, url, shots):
     p.fill("#pass", "short")
     for box in ("#acceptPrivacy", "#acceptRules"):
         p.check(box)
-    p.fill("#gateAnswer", "١٢٣٤٥٦")
     p.click("#submitLogin")
     check("رفض كلمة مرور قصيرة", "12 محرفاً" in p.inner_text("#feedback"))
     p.fill("#pass", "long-enough-pass")
     p.click("#submitLogin")
     p.wait_for_timeout(300)
     signup = s.called("/auth/v1/signup")
-    check("إنشاء حساب بعد اختبار التحقق", len(signup) == 1 and s.called("gate760", "check")[0][3]["args"]["answer"] == "123456")
+    data = signup[0][3] if signup else {}
+    check("إنشاء حساب مع رمز Turnstile وإصدار السياسة", len(signup) == 1 and data["gotrue_meta_security"]["captcha_token"] and data["data"]["policy760"] == "7.6")
 
     s = Session(browser, url)
     s.page.goto(url + "/#type=recovery&access_token=R")
@@ -227,6 +228,55 @@ def member(browser, url, shots):
     s.page.click("#recoverySend")
     s.page.wait_for_timeout(300)
     check("استعادة كلمة المرور تنهي بقية الجلسات", "تم تغيير" in s.page.inner_text("#recoveryTitle") and s.called("logout?scope=global"))
+
+
+def captcha(browser, url):
+    for path in ("/", "/admin/"):
+        s = Session(browser, url)
+        p = s.page
+        p.goto(url + path)
+        check(f"لا يُحمّل سكربت خارجي قبل الدخول {path}", not p.evaluate("!!window.turnstile"))
+        s.backend.fail["grant_type=password"] = 400
+        p.fill("#mail", "rana@example.com")
+        p.fill("#pass", "wrong-password")
+        p.click("#submitLogin")
+        p.wait_for_timeout(300)
+        s.backend.fail.clear()
+        p.fill("#pass", "correct-horse-1")
+        p.click("#submitLogin")
+        p.wait_for_selector("#login", state="hidden")
+        sent = [c[3].get("gotrue_meta_security", {}).get("captcha_token") for c in s.called("grant_type=password")]
+        check(f"رمز جديد لكل محاولة دخول {path}", sent == ["token-1", "token-2"], sent)
+        check(f"إزالة الاختبار بعد استخدامه {path}", p.evaluate("turnstile.live.size") == 0 and p.locator("#captcha > *").count() == 0)
+
+        s = Session(browser, url)
+        p = s.page
+        p.goto(url + path)
+        p.evaluate("window.TS_MODE = '110200'")
+        p.fill("#mail", "rana@example.com")
+        p.fill("#pass", "correct-horse-1")
+        p.click("#submitLogin")
+        p.wait_for_timeout(300)
+        check(f"فشل الاختبار يعرض رمزه ولا يرسل كلمة المرور {path}", "110200" in p.inner_text("#feedback") and not s.called("grant_type=password") and p.is_enabled("#submitLogin"))
+
+        s = Session(browser, url)
+        p = s.page
+        s.context.route("https://challenges.cloudflare.com/**", lambda r: r.abort())
+        p.goto(url + path)
+        p.fill("#mail", "rana@example.com")
+        p.fill("#pass", "correct-horse-1")
+        p.click("#submitLogin")
+        p.wait_for_timeout(300)
+        check(f"حجب السكربت يعطي رسالة واضحة {path}", "تعذّر تحميل اختبار الأمان" in p.inner_text("#feedback"))
+
+    s = Session(browser, url)
+    p = s.page
+    p.goto(url)
+    p.click("#forgot")
+    p.fill("#recoveryMail", "rana@example.com")
+    p.click("#recoverySend")
+    p.wait_for_timeout(300)
+    check("طلب استعادة كلمة المرور يحمل الرمز", "تحقّق من بريدك" in p.inner_text("#recoveryTitle"))
 
 
 def admin(browser, url):
@@ -282,6 +332,7 @@ def main():
         browser = playwright.chromium.launch()
         security(browser, url)
         member(browser, url, options.shots)
+        captcha(browser, url)
         admin(browser, url)
         layout(browser, url, options.shots)
         browser.close()

@@ -2,6 +2,7 @@ const settings = window.ELIXIR || {};
 
 export const base = String(settings.url || '').replace(/\/$/, '');
 export const publishableKey = settings.publishableKey || '';
+export const turnstileSiteKey = settings.turnstileSiteKey || '';
 export const configured =
   /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base) && /^sb_publishable_[\w-]+$/.test(publishableKey);
 

@@ -1,3 +1,4 @@
+import { captchaProblem, withCaptcha } from '../core/captcha.js';
 import { http } from '../core/http.js';
 import { siteUrl } from '../core/config.js';
 import { byId } from '../core/dom.js';
@@ -34,6 +35,8 @@ function view(title, body, { back = true } = {}) {
 }
 
 function errorText(error) {
+  const captcha = captchaProblem(error);
+  if (captcha) return captcha;
   if (error.status === 429) return 'طلبات كثيرة. انتظر قليلاً ثم حاول مجدداً.';
   if (error.reason === 'same_password') return 'اختر كلمة مختلفة عن السابقة.';
   if (error.reason === 'weak_password') return 'اختر كلمة أطول تجمع حروفاً وأرقاماً ورموزاً.';
@@ -62,10 +65,11 @@ function onSubmit(task) {
 function ask() {
   token = null;
   view('استعادة كلمة المرور', `<p>أدخل بريد حسابك في Elixir وسنرسل إليه رابطاً لتعيين كلمة مرور جديدة.</p>
-    <form id="recoveryForm"><label for="recoveryMail">البريد الإلكتروني</label><input id="recoveryMail" type="email" dir="ltr" autocomplete="email" required><button id="recoverySend">إرسال رابط الاستعادة</button></form>`);
+    <form id="recoveryForm"><label for="recoveryMail">البريد الإلكتروني</label><input id="recoveryMail" type="email" dir="ltr" autocomplete="email" required><div id="recoveryCaptcha" class="captcha"></div><button id="recoverySend">إرسال رابط الاستعادة</button></form>`);
   byId('recoveryMail').value = byId('mail').value.trim();
   onSubmit(async () => {
-    await auth('recover?redirect_to=' + encodeURIComponent(siteUrl), 'POST', { email: byId('recoveryMail').value.trim() });
+    const body = await withCaptcha(byId('recoveryCaptcha'), { email: byId('recoveryMail').value.trim() });
+    await auth('recover?redirect_to=' + encodeURIComponent(siteUrl), 'POST', body);
     view('تحقّق من بريدك', '<p>إذا كان البريد مسجلاً، سيصلك رابط الاستعادة. افتح أحدث رسالة وتحقق من مجلد الرسائل غير المرغوب فيها. لا تشارك الرابط مع أحد.</p>');
   });
 }
