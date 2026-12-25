@@ -25,7 +25,7 @@
 - إخفاء زر ليس حماية. الصلاحية يقررها الخادم دائماً.
 
 ## ملفات SQL
-الترتيب لمشروع جديد: `setup` ثم `Elixir-Members` ثم `Elixir-Sections` ثم `Elixir-Calendar` ثم `Elixir-Content` ثم `Elixir-Security-78`. هذه الملفات لا تكفي وحدها: دوال الرسائل والدعم والصور والبلاغات والتسجيل موجودة في Supabase فقط. استخرج نسخة منها بـ `Elixir-Export.sql` واحفظها هنا.
+الترتيب لمشروع جديد: `setup` ثم `Elixir-Members` ثم `Elixir-Sections` ثم `Elixir-Calendar` ثم `Elixir-Content` ثم `Elixir-Security-78` ثم `Elixir-Security-79`. هذه الملفات لا تكفي وحدها: دوال الرسائل والدعم والصور والبلاغات والتسجيل موجودة في Supabase فقط. استخرج نسخة منها بـ `Elixir-Export.sql` واحفظها هنا.
 
 ## الاختبار
 ```

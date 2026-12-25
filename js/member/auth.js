@@ -4,6 +4,7 @@ import { actions } from '../core/actions.js';
 import { recovering } from '../shared/recovery.js';
 import { accountOf, enter, hasSession, leave, logout, publicCall, revokeAll, savedSession, toSession, version } from './session.js';
 import { message, reason } from './messages.js';
+import { nameProblem } from './names.js';
 
 let registering = false;
 let challenge = '';
@@ -60,8 +61,8 @@ const westernDigits = text => text.replace(/[٠-٩۰-۹]/g, digit => String(digi
 async function registrationProof(email, password, name) {
   const refuse = text => (message(text), null);
   if (Array.from(password).length < 12) return refuse('اختر كلمة مرور من 12 محرفاً على الأقل.');
-  if (!name) return refuse('أدخل اسم العرض.');
-  if (name.includes('@')) return refuse('اختر اسم عرض دون بريد إلكتروني.');
+  const invalidName = nameProblem(name);
+  if (invalidName) return refuse(invalidName);
   if (!byId('acceptPrivacy').checked || !byId('acceptRules').checked) return refuse('اقرأ السياستين وأكّد الموافقة للمتابعة.');
   const answer = westernDigits(byId('gateAnswer').value);
   if (!challenge || !/^\d{6}$/.test(answer)) return refuse('أدخل أرقام الصورة الستة، أو اضغط تغيير الصورة.');

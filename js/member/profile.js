@@ -6,6 +6,7 @@ import { loadDirectory, resetDirectory } from '../shared/directory.js';
 import { store, saveLocal } from './store.js';
 import { api, version } from './session.js';
 import { reason } from './messages.js';
+import { nameProblem } from './names.js';
 import { render } from './shell.js';
 
 // [العنوان، أقصى طول]
@@ -168,7 +169,8 @@ async function saveProfile(event) {
   }
   const [name, role, city] = ['pName', 'pRole', 'pCity'].map(id => byId(id).value.trim());
   const privacy = byId('pPrivacy').value;
-  if (!name || name.includes('@') || name === defaultName) return void (error.textContent = 'أدخل اسماً مهنياً صالحاً.');
+  const invalidName = nameProblem(name);
+  if (invalidName) return void (error.textContent = invalidName);
 
   const started = version;
   const edit = photoEdit;
