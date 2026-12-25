@@ -1,0 +1,8 @@
+.claude
+.oxlintrc.json
+.assetsignore
+.git
+tools
+sql
+README.md
+config.example.js

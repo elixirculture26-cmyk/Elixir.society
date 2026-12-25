@@ -1,0 +1,245 @@
+import { host, rpc } from '../core/host.js';
+import { byId, button, esc, isId } from '../core/dom.js';
+import { siteUrl } from '../core/config.js';
+import { actions } from '../core/actions.js';
+import { dayOf, stampOf } from './time.js';
+import { showReportForm } from './service.js';
+
+const kinds = { job: 'وظائف', shift: 'ورديات', investment: 'استثمار', org: 'مؤسسات', science: 'معرفة صيدلانية', research: 'أبحاث', course: 'دورات', news: 'أخبار' };
+const kindTags = { job: 'فرصة عمل', shift: 'وردية', investment: 'استثمار وبيع', org: 'مؤسسة', science: 'معلومة صيدلانية', research: 'بحث علمي', course: 'دورة أو فعالية', news: 'خبر' };
+const stages = { pending: 'بانتظار المراجعة', published: 'منشور', archived: 'مؤرشف', expired: 'منتهي' };
+const sourceLabels = { job: 'تفاصيل التقديم لدى المصدر', shift: 'تفاصيل الوردية لدى المصدر', course: 'التسجيل لدى المصدر', research: 'قراءة البحث', science: 'قراءة المرجع', investment: 'مراجعة الإعلان الأصلي' };
+const feedNames = { jobs: 'الوظائف', property: 'الاستثمار', news: 'الأخبار', papers: 'الأبحاث' };
+const sectionKinds = { jobs: ['job', 'shift'], invest: ['investment'], library: ['science'], orgs: ['org'], courses: ['course'], research: ['research'] };
+const offers = ['job', 'shift', 'investment'];
+const confirmations = {
+  publish: 'هل راجعت المصدر وصلاحية العرض ودقة الملخص وحق عرضه؟ سيظهر للأعضاء.',
+  archive: 'أرشفة هذه المادة؟',
+};
+const doneMessages = {
+  save: 'حُفظت في «محفوظاتي».', unsave: 'أُلغي الحفظ.', list: '', review: '',
+};
+const failed = 'تعذّر التحديث.';
+
+let rows = [];
+let runs = '';
+let message = '';
+let serial = 0;
+let waiting = false;
+let kind = '';
+let view = 'all';
+let focused = '';
+
+const query = () => byId(host.admin ? 'editorQuery' : 'search').value.trim().toLowerCase();
+const matchesQuery = (row, text) => [row.title, row.summary, row.area, row.url].join(' ').toLowerCase().includes(text);
+const isSaved = row => row.flags?.includes('save');
+
+function repaint() {
+  const root = byId(host.admin ? 'editorList' : 'externalContent');
+  if (root) root.innerHTML = page();
+}
+
+function reset() {
+  serial++;
+  rows = [];
+  runs = message = kind = focused = '';
+  view = 'all';
+  waiting = false;
+  if (host.admin) {
+    byId('editorList').innerHTML = '';
+    byId('editorQuery').value = '';
+    byId('batchFile').value = '';
+  }
+}
+
+const day = value => `<bdi class="nowrap" dir="ltr">${esc(value)}</bdi>`;
+const runLine = run =>
+  `${esc(feedNames[run.feed])} · ${stampOf(run.ran_at)} · ${run.result === 'ok' ? 'الجديد ' + Number(run.added) + '، المتعذر ' + Number(run.skipped) : 'تعذّر الجلب'}`;
+
+async function run(op, args = {}) {
+  if (waiting) return;
+  const current = ++serial;
+  waiting = true;
+  message = 'جارٍ التحديث…';
+  repaint();
+  try {
+    const data = await rpc('elixir_content_v7', op, args);
+    if (current !== serial) return;
+    if (!Array.isArray(data?.items)) throw new Error('items');
+    const inDamascus = row => Number(/دمشق/.test(row.area));
+    rows = data.items.sort((a, b) => inDamascus(b) - inDamascus(a));
+    if (host.admin) runs = (data.runs || []).map(runLine).join('<br>') || 'لا يوجد سجل جمع تلقائي بعد.';
+    message = op === 'import' ? `أضيفت ${Number(data.inserted)} مسودات جديدة. تم تجاوز المكرر والمنتهي.` : doneMessages[op] ?? 'تم التحديث.';
+  } catch {
+    if (current !== serial) return;
+    message = failed + (host.admin ? ' تحقّق من الاتصال وتنفيذ Elixir-Content.sql وصلاحية الجلسة والبيانات.' : ' تحقّق من اتصالك ثم أعد المحاولة.');
+    if (op === 'review' || op === 'list') rows = [];
+  } finally {
+    if (current === serial) {
+      waiting = false;
+      repaint();
+    }
+  }
+}
+
+const load = () => run(host.admin ? 'review' : 'list');
+const control = (action, label, arg = '', selected = false) =>
+  button(esc(label), 'content', { arg: action, extra: arg, cls: 'mini' + (selected ? '' : ' alt'), attrs: (waiting ? 'disabled ' : '') + (action === 'view' || action === 'kind' ? `aria-pressed="${selected}"` : '') });
+
+function sourceLink(row) {
+  try {
+    const url = new URL(row.url);
+    if (url.protocol !== 'https:' || url.username || url.password) return '';
+    return `<a class="source" rel="noopener noreferrer nofollow" target="_blank" href="${esc(url.href)}">${sourceLabels[row.kind] || 'فتح المصدر'} ↗ <bdi>${esc(url.hostname)}</bdi></a>`;
+  } catch {
+    return '';
+  }
+}
+
+function summaryHTML(text) {
+  return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+    const fact = line.match(/^([^:：]{2,26})[:：]\s*(.+)$/);
+    return fact ? `<div class="fact"><b>${esc(fact[1])}</b><span>${esc(fact[2])}</span></div>` : `<p>${esc(line)}</p>`;
+  }).join('');
+}
+
+function shareHTML(row) {
+  const url = siteUrl + '#item=' + row.id;
+  const title = 'Elixir · ' + row.title;
+  return `<details class="share"><summary>مشاركة</summary><div class="row">
+    <a target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(title + ' ' + url)}">واتساب</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://t.me/share/url?url=${encodeURIComponent(url)}&amp;text=${encodeURIComponent(title)}">تليغرام</a></div>
+    <small>يفتح الرابط داخل Elixir بعد تسجيل الدخول.</small></details>`;
+}
+
+function editorTools(row) {
+  let tools = '';
+  if (row.stage === 'pending') {
+    tools += control('publish', 'اعتماد ونشر', row.id, true) +
+      `<details><summary>تحرير المسودة</summary><label>العنوان<input id="title-${row.id}" value="${esc(row.title)}" maxlength="145"></label><label>الملخص<textarea rows="4" id="body-${row.id}" maxlength="800">${esc(row.summary)}</textarea></label>${control('edit', 'حفظ التحرير', row.id)}</details>`;
+  }
+  if (['pending', 'published'].includes(row.stage)) tools += control('archive', 'أرشفة', row.id);
+  if (row.stage === 'archived') tools += control('restore', 'إعادة للمراجعة', row.id);
+  return tools;
+}
+
+function memberTools(row) {
+  const flags = row.flags || [];
+  let tools = isSaved(row) ? control('unsave', 'إلغاء الحفظ', row.id) : control('save', 'حفظ', row.id, true);
+  if (!flags.includes('report')) tools += control('report', 'إبلاغ', row.id);
+  if (offers.includes(row.kind)) tools += flags.includes('claim') ? '<span class="muted">طلب الملكية قيد المراجعة</span>' : control('claim', 'أنا صاحب الإعلان', row.id);
+  return tools;
+}
+
+function card(row) {
+  const checked = row.automatic ? ` · تم التحقق ${day(row.checked)} · إغلاق التقديم ${day(row.closing)}` : '';
+  return `<article class="card publication ${esc(row.kind)}"><header><strong>${esc(kindTags[row.kind])}</strong><span>${esc(row.area)}</span></header>
+    <h3>${esc(row.title)}</h3>${summaryHTML(row.summary)}
+    ${offers.includes(row.kind) ? '<p class="caution">تأكد من استمرار العرض وشروطه لدى المصدر. لا يتوفر الحجز أو الدفع هنا.</p>' : ''}${sourceLink(row)}
+    <small>${esc(host.admin ? stages[row.stage] : 'مصدر خارجي')} · تاريخ المصدر ${row.date ? day(row.date) : 'غير محدد'} · آخر يوم للعرض ${day(row.until)}${checked}</small>
+    <div class="row">${host.admin ? editorTools(row) : memberTools(row)}</div>${host.admin ? '' : shareHTML(row)}</article>`;
+}
+
+function updateSourceCount(valid) {
+  const count = byId('sourceCount');
+  if (!count) return;
+  const total = stage => valid.filter(row => row.stage === stage).length;
+  count.textContent = waiting ? '…' : message.startsWith(failed) ? '—' : `${total('published')} منشور · ${total('pending')} للمراجعة`;
+}
+
+export function page() {
+  const text = query();
+  const section = host.section();
+  const status = `<p role="status">${esc(message)}</p>`;
+  const allowed = sectionKinds[section];
+  const visible = rows.filter(row => isId(row.id) && Object.hasOwn(kinds, row.kind) && (host.admin || row.until >= dayOf(Date.now())));
+
+  if (focused && section === 'discover') {
+    const found = visible.find(row => row.id === focused);
+    return `<div class="between section-head"><b>مادة مشتركة</b>${control('back', 'كل المختارات')}</div>` +
+      (found ? card(found) : `<p role="status">${esc(message || 'المادة غير متاحة أو انتهى عرضها.')}</p>`);
+  }
+  if (section === 'feed') {
+    const found = visible.filter(row => host.feedAccepts(row.kind) && matchesQuery(row, text));
+    return status + (found.length ? `<h2>مختارات Elixir · ${found.length}</h2>` + found.map(card).join('') : '');
+  }
+
+  const savedJobs = host.savedJobs?.() ?? false;
+  const savedOnly = savedJobs || section === 'saved';
+  const valid = visible.filter(row => (!allowed || allowed.includes(row.kind)) && (!savedOnly || isSaved(row)));
+  const inView = (row, name) => name === 'all' || (host.admin ? row.stage === name : isSaved(row));
+  const items = valid.filter(row => inView(row, view) && (savedJobs || !kind || row.kind === kind) && matchesQuery(row, text));
+
+  if (savedJobs) return '<h2>محفوظات المصادر الخارجية</h2>' + status + items.map(card).join('');
+  if (host.admin) {
+    const rank = { pending: 0, published: 1, expired: 2, archived: 3 };
+    items.sort((a, b) => rank[a.stage] - rank[b.stage]);
+    updateSourceCount(valid);
+  }
+
+  const views = section === 'saved' ? { all: 'المواد المحفوظة' } : host.admin ? { all: 'الكل', ...stages } : { all: 'الكل', saved: 'محفوظاتي' };
+  const viewButtons = Object.entries(views).map(([name, label]) => control('view', `${label} · ${valid.filter(row => inView(row, name)).length}`, name, name === view)).join('');
+  const kindOptions = Object.entries(kinds).filter(([name]) => !allowed || allowed.includes(name));
+  const kindButtons = kindOptions.length > 1 ? [['', 'كل الأقسام'], ...kindOptions].map(([name, label]) => control('kind', label, name, name === kind)).join('') : '';
+  return (host.admin ? `<details class="card"><summary>آخر جمع آلي بتوقيت دمشق</summary><p>${runs}</p></details>` : '') +
+    `<section class="section-head"><div class="between"><h2>${host.admin ? `المعروض ${items.length} من ${valid.length}` : `مختارات Elixir · ${items.length}`}</h2>${control('refresh', 'تحديث')}</div>
+    <div class="row filters">${viewButtons}</div>${kindButtons ? `<div class="row filters">${kindButtons}</div>` : ''}${status}</section>` +
+    (items.map(card).join('') || (waiting || message ? '' : '<section class="card empty">لا توجد مواد مطابقة حالياً.</section>'));
+}
+
+function act({ arg: op, extra: value }) {
+  if (op === 'refresh') return load();
+  if (op === 'back') {
+    focused = '';
+    return repaint();
+  }
+  if (op === 'view' || op === 'kind') {
+    if (host.admin && !waiting && !message.startsWith(failed)) message = '';
+    if (op === 'kind') kind = value;
+    else {
+      view = value;
+      if (host.admin) {
+        kind = '';
+        byId('editorQuery').value = '';
+      }
+    }
+    return repaint();
+  }
+  const row = rows.find(item => item.id === value);
+  if (!row) return;
+  if (op === 'claim' || op === 'report') return showReportForm(op, 'item', value);
+  if (op === 'edit') return run('edit', { id: value, version: row.version, title: byId('title-' + value).value, summary: byId('body-' + value).value });
+  if (confirmations[op] && !confirm(confirmations[op])) return;
+  return run(op, { id: value, version: row.version });
+}
+
+async function importFile({ node }) {
+  const file = node.files[0];
+  if (!file) return;
+  const current = serial;
+  try {
+    if (file.size > 500000) throw new Error('size');
+    const batch = JSON.parse(await file.text());
+    if (!Array.isArray(batch) || batch.length > 100) throw new Error('batch');
+    if (current === serial) await run('import', { batch });
+  } catch {
+    message = 'اختر ملف JSON يحوي حتى 100 مسودة.';
+    repaint();
+  } finally {
+    node.value = '';
+  }
+}
+
+function route(section) {
+  if (section !== 'discover') focused = '';
+  kind = '';
+  view = 'all';
+  repaint();
+  return load();
+}
+
+actions('click', { content: act });
+actions('input', { contentQuery: repaint });
+actions('change', { contentImport: importFile });
+
+export const content = { page, load, reset, route, focus: id => { focused = id; } };

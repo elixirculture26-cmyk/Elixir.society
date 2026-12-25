@@ -1,345 +1,112 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="theme-color" content="#087f78"><meta name="description" content="Elixir شبكة الصيادلة المهنية في سوريا: علاقات وفرص عمل وأبحاث ودورات"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Elixir | المجتمع الصيدلاني</title><style>:root{font-family:Tahoma,Arial,sans-serif;color:#173b39;background:#f1f6f5}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 15px;background:#087f71;color:white}button.alt{background:#e5f3ef;color:#075b50}button.outline{border:1px solid #a9cec6;background:white;color:#087f71}.wrap{max-width:1150px;margin:auto;padding:16px}.top{background:#fff;border-bottom:1px solid #dce8e5;position:sticky;top:0;z-index:5}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.logo{font-size:23px;font-weight:900;color:#087f71}.muted{color:#68817e;font-size:13px}.nav{display:flex;gap:7px;overflow:auto;padding:12px 0}.nav button{white-space:nowrap;background:transparent;color:#456763}.nav button.active{background:#087f71;color:#fff}.grid{display:grid;grid-template-columns:230px minmax(0,1fr) 220px;gap:16px;align-items:start}.card{background:white;border:1px solid #dfebe8;border-radius:16px;padding:17px;margin-bottom:15px;box-shadow:0 2px 8px #153d3010}.card h3{margin:0 0 12px}.avatar{display:inline-grid;place-items:center;background:#d3eee7;color:#087f71;width:44px;height:44px;border-radius:50%;font-weight:900}.line{display:flex;gap:10px;align-items:center}.between{display:flex;align-items:center;justify-content:space-between;gap:10px}.pill{background:#e8f4f0;border-radius:99px;color:#087f71;padding:4px 9px;font-size:12px;display:inline-block;margin:2px}.warning{background:#fff2d6;color:#805900}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}input,textarea,select{width:100%;border:1px solid #cbded9;border-radius:10px;padding:10px;background:white;margin:5px 0 12px}textarea{min-height:90px}label{font-size:13px;color:#496a64;font-weight:bold}.post{white-space:pre-wrap;line-height:1.9}.small{font-size:12px}.hide{display:none!important}.metric{font-size:26px;font-weight:900;color:#087f71}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.notice{background:#e7f6f2;border:1px solid #b7ded5;padding:12px;border-radius:10px;margin-bottom:15px}.empty{padding:24px;text-align:center;color:#6b8780}.footer{text-align:center;padding:25px;color:#6d8580}.tag{font-size:11px;color:#607b76}.mini{padding:8px 11px;font-size:12px}.modal{position:fixed;inset:0;background:#14332b88;z-index:20;display:grid;place-items:center;padding:15px}.modal .card{max-width:520px;width:100%;max-height:90vh;overflow:auto}.status{border-right:4px solid #087f71;padding-right:10px}.sidebar-item{padding:9px 0;border-bottom:1px solid #e8f0ed}.click{cursor:pointer}.search{max-width:340px;margin:0}@media(max-width:900px){.grid{grid-template-columns:1fr}.side{display:none}.two{grid-template-columns:1fr}.three{grid-template-columns:repeat(2,1fr)}.head{align-items:flex-start}}@media(max-width:450px){.three{grid-template-columns:1fr}.wrap{padding:10px}.logo{font-size:20px}}
-:root{--ink:#132b3a;--teal:#087f78;--soft:#eaf7f4;--border:#dce9e7}
-body{background:linear-gradient(180deg,#e9f5f2 0,#f6f9fa 280px);color:var(--ink)}
-.top{background:rgba(255,255,255,.97);box-shadow:0 6px 24px rgba(13,60,67,.055);border-bottom:1px solid var(--border)}
-.logo{font-size:29px;letter-spacing:-.7px;color:#0c615e;display:flex;align-items:center;gap:8px}
-.brand-mark{width:39px;height:39px;vertical-align:middle;border-radius:10px;flex-shrink:0}
-.brand-sub{font-size:12px;letter-spacing:0;font-weight:600}
-.card{border:1px solid #dfece9;box-shadow:0 8px 26px rgba(14,64,69,.055);border-radius:17px}
-button{background:#087f78;transition:background .15s,transform .15s}button:hover{filter:brightness(.96)}button:active{transform:scale(.985)}
-.nav button.active{background:#e2f5ef;color:#07695e;border-radius:12px}
-.search{border:1px solid #cfe4df;border-radius:12px;background:#f8fbfa}
-.footer{color:#607b79}
-@media(max-width:700px){.logo{font-size:25px}.brand-sub{display:none}.head{gap:9px}.head .search{order:3;flex:1 0 100%;width:100%}.nav{scrollbar-width:none}.nav button{font-size:13px;padding:9px 11px}}
-</style><style>[hidden]{display:none!important}#items article{overflow-wrap:anywhere;white-space:pre-wrap;margin:12px 0;border:1px solid #dfece8}#items p{white-space:pre-wrap}#login input{max-width:100%;margin:5px 0}#feedback{color:#08665d}#session button,#login button,#items button{margin:5px 0 5px 6px}#identity{overflow-wrap:anywhere}#items{max-height:58vh;overflow:auto}#items small{color:#53716c}</style><style>
-#identity{color:#08665d;font-size:1.24rem}#feedback:not(:empty),#postInfo:not(:empty){padding:12px;background:#eff8f5;border-radius:12px;margin:9px 0;overflow-wrap:anywhere}
-#account{margin-top:14px}#items{max-height:none;overflow:visible}#items article{white-space:normal}#items p{white-space:pre-wrap;overflow-wrap:anywhere}
-#login{max-width:620px}#account summary{list-style:none}#account summary:after{content:"⌄";float:left}#account[open] summary:after{content:"⌃"}button:disabled{opacity:.52}
-</style><style>.dest{background:#e1f4ef;color:#075e55;border-radius:12px;padding:12px;font-weight:bold}.postform label{display:block;margin-top:12px}.postform input,.postform select{width:100%}.postform textarea{min-height:110px}.postform .row{margin-top:12px}#items article{overflow-wrap:anywhere}</style><style>.wa{background:#08775e;color:white;border-radius:12px;padding:10px;text-decoration:none}#jobError{color:#98291d}#jobAlert{margin-bottom:10px}#jobAlert[hidden]{display:none}#toast{position:fixed;bottom:15px;left:5%;right:5%;z-index:1000;text-align:center}#modalContent input[type=tel]{width:100%}#jobPanel article{overflow-wrap:anywhere}</style><style>.week{display:grid;grid-template-columns:repeat(7,minmax(55px,1fr));gap:4px;overflow:auto;margin:12px 0}.week button{padding:6px 2px;font-size:12px}.timebox{padding:12px;background:#e6f4f1;color:#075e55;border-radius:12px;margin:10px 0}.times{display:flex;align-items:end;flex-wrap:wrap;gap:6px;margin-bottom:12px}.times label{flex:1;min-width:175px}.times input{min-width:0;max-width:100%}#jobPanel .row{margin-top:8px}</style><link rel="icon" type="image/png" sizes="32x32" href="icons/elixir-32.png"><link rel="apple-touch-icon" sizes="180x180" href="icons/elixir-180.png"><link rel="manifest" href="app.webmanifest"><link rel="stylesheet" href="content-v7.css?v=75"><link rel="stylesheet" href="style75.css"><style>
-.top .wrap{padding-bottom:0}
-.top .head{padding-bottom:12px}
-.top .search{max-width:390px;padding-inline-start:40px;background:#f5f9f8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23567a76' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E") no-repeat right 13px center/18px}
-#nav{position:relative;display:flex;align-items:stretch;padding:0;gap:4px;overflow:visible;border-top:1px solid #e3eeec;font:600 14px/1.5 system-ui,Tahoma,sans-serif}
-#nav button,#nav summary{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;color:#425e61;background:none;font:inherit;padding:8px 11px;border-radius:10px;cursor:pointer;filter:none}
-#nav svg{width:20px;height:20px;flex-shrink:0}
-#nav>button{flex:1;position:relative;min-height:57px;border-radius:0}
-#nav button:hover,#nav summary:hover,#nav details[open] summary{background:#edf8f5;color:#05685e}
-#nav button.active{color:#00675e;font-weight:750;background:#e7f7f2}
-#nav>button.active{background:linear-gradient(transparent,#e2f6ef)}
-#nav>button.active:after{content:"";position:absolute;inset:auto 10% 0;height:3px;background:#008474;border-radius:5px 5px 0 0}
-#nav :is(summary,button):focus-visible{outline:2px solid #007366;outline-offset:-3px}
-#nav details{align-self:center}
-#nav summary{list-style:none;background:#eef6f5;color:#085e58;min-height:40px}
-#nav summary::-webkit-details-marker{display:none}
-#nav summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg);margin:0 5px 4px 2px}
-#nav details[open] summary:after{transform:rotate(135deg);margin-block:5px 0}
-#nav .sections{position:absolute;top:calc(100% + 6px);inset-inline-end:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:min(890px,100%);box-sizing:border-box;padding:18px;background:white;border:1px solid #d6e7e4;border-radius:18px;box-shadow:0 16px 42px #08383226;overflow:auto;overscroll-behavior:contain;max-height:58vh;max-height:max(110px,calc(100dvh - 222px))}
-#nav .sections b{display:block;color:#08776c;font-size:13px;border-bottom:1px solid #e4efed;padding:4px 9px 10px;margin-bottom:5px}
-#nav .sections button{justify-content:flex-start;width:100%;white-space:normal;text-align:start}
-#nav .sections svg{color:#148477;width:18px}
-@media(max-width:1040px){
- #nav>button{flex-direction:column;gap:3px;font-size:13px;padding:8px 3px}
- #nav .sections{grid-template-columns:repeat(2,minmax(0,1fr));width:min(560px,100%)}
-}
-@media(max-width:760px){
- .top .head{align-items:center;padding-bottom:9px}
- .top .head>div>.muted{display:none}
- .top .head .search{max-width:none;flex-basis:100%;order:3;margin:0;font-size:16px}
- .top .brand-mark{width:33px;height:33px}
- #nav{gap:0}
- #nav>button,#nav summary{font-size:12px;line-height:1.3;flex-direction:column;white-space:normal;padding:6px 2px;min-width:0;min-height:60px;gap:4px;text-align:center;overflow-wrap:anywhere}
- #nav>button{flex:1 1 0}
- #nav details{width:20%}
- #nav summary{background:none}
- #nav summary:after{display:none}
- #nav .sections{padding:9px;gap:10px 6px;font-size:13px}
- #nav .sections button{padding:7px 5px;gap:6px}
-}
-@media(max-height:460px){.top{position:relative}#nav .sections{max-height:75vh}}
-</style><style>
-.rail755{min-width:0}
-#retention755{background:linear-gradient(155deg,#e7f8f3,#f9fdfc);border:1px solid #abdcd1;border-inline-start:4px solid #087f71;padding:15px;color:#183d39;font-size:15px;line-height:1.85}
-#retention755 h3{display:flex;align-items:center;gap:7px;font-size:16px;line-height:1.55;margin:0;color:#055e55}
-#retention755 p{margin:9px 0 0}
-#retention755 p+p{border-top:1px solid #bfdfd8;padding-top:9px}
-#retention755 strong{white-space:nowrap;display:inline-block;background:#08695f;border-radius:6px;padding:0 6px;color:white;font-size:15px;line-height:1.6}
-#archive75{margin-top:12px;border:1px solid #f1cf82}
-#archive75 ul{padding-inline-start:18px;margin:6px 0 0}
-@media(max-width:900px){.rail755{display:contents}#retention755{order:-1;margin:0;width:100%;box-sizing:border-box;justify-self:left;max-width:560px}}
-</style><style>
-.idRow,.hello756,.picRow{display:flex;align-items:center;gap:12px}
-.hello756,.picRow{flex-wrap:wrap;gap:8px;overflow-wrap:anywhere}
-.hello756 span{color:#056351;background:#e1f6ed;border-radius:20px;font-size:13px;font-weight:600;padding:4px 10px}
-.hello756 span:before{content:'✓';margin-inline-end:5px}
-#memberPhoto,#photoPreview{width:58px;height:58px;flex-shrink:0;font-size:22px;box-shadow:0 0 0 3px #def3eb}
-#photoPreview{width:84px;height:84px;margin:6px}
-.picBox{background:#f6fcfa}
-.picBox button{margin:4px 0}
-#photoHint{display:block;color:#365450;margin-top:8px}
-#privateMail763{background:#f1f7f6;color:#22504c;text-align:left}
-#feedback:empty,#photoFile[hidden]{display:none}
-</style><style>
-#main:has(#externalContent .exhibit) .empty757{display:none}
-.dm757{min-width:0;overflow-wrap:anywhere}
-.dm757 button{margin:5px 0}
-.thread757{display:block;width:100%;text-align:right;background:#f3f9f8;color:#173b39;border:1px solid #d5e7e4;overflow-wrap:anywhere}
-.thread757 small{display:block;color:#41655e}
-#dmLines{max-height:46vh;overflow:auto;overscroll-behavior:contain;padding:8px 0}
-.bubble757{background:#f0f3f6;color:#203a40;border-radius:16px 16px 16px 3px;padding:10px 14px;width:fit-content;max-width:85%;margin:8px auto 8px 0;white-space:pre-wrap}
-.bubble757.mine{background:#dff6ed;border-radius:16px 16px 3px 16px;margin:8px 0 8px auto}
-.bubble757 small{display:block;color:#456260;margin-top:5px}
-#dmBody{font-size:16px;width:100%;box-sizing:border-box;resize:vertical}
-#dmError,#dmInfo{color:#854000}
-#feedFilters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-#feedFilters button{min-height:40px;padding:7px 12px;border-radius:20px}
-#feedFilters button[aria-pressed=true]{background:#086b60;color:white}
-#nav .mail758{display:inline-flex;position:relative;flex:none}
-#nav .badge758{position:absolute;top:-9px;right:-10px;display:grid;place-items:center;min-width:18px;height:18px;box-sizing:border-box;padding:0 4px;border-radius:20px;background:#bf183c;color:white;font:700 11px/1 system-ui;box-shadow:0 0 0 2px white;pointer-events:none;z-index:1}
-#nav .badge758[hidden]{display:none!important}
-</style><style>
-#gate760{padding:14px;background:#f0f8f6;border:1px solid #cae7e1;border-radius:14px;margin:12px 0}
-#gate760 canvas{background:#fff;max-width:100%;border-radius:8px;display:block}
-#gate760 label{display:block;margin:10px 0}
-#gate760 input[type=checkbox]{width:auto;margin-inline-end:7px}
-#modalContent:has(#cv760){max-width:830px}
-#cv760 label{display:block;margin:12px 0;font-weight:650}
-#cv760 textarea{width:100%;min-height:84px;font:inherit;font-weight:400}
-#cv760 progress{width:100%;accent-color:#08776c}
-#resume760{background:white;color:#182b3a;padding:20px;overflow-wrap:anywhere;font:11pt/1.5 Arial,sans-serif}
-#resume760 h1{font-size:20pt;margin:0}#resume760 h2{color:#075b54;font-size:13pt;border-bottom:1px solid #adc7c4;break-after:avoid;margin:14px 0 4px}
-#resume760 p{margin:3px 0;white-space:pre-wrap}
-@media print{
- body:has(#cv760) > :not(#modal),#cv760>:not(#resume760){display:none!important}
- body:has(#cv760),#modal:has(#cv760),#modalContent:has(#cv760),#cv760,#resume760{display:block!important;position:static!important;padding:0!important;margin:0!important;background:white!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;border:0!important;box-shadow:none!important}
-}
-</style><style>
-.tools761{display:grid;gap:8px;margin:0;direction:rtl}
-.tools761 button{margin:0;display:flex;align-items:center;text-align:start;gap:12px;padding:9px 12px;min-height:56px;min-width:0;border:1px solid #cfe4df;border-radius:16px;background:#f8fcfb;color:#113f40;font:700 15px/1.5 system-ui,Tahoma,sans-serif;box-shadow:0 2px 4px #0f494508;transition:box-shadow .18s,border-color .18s,transform .18s}
-.tools761 svg{box-sizing:border-box;flex:none;width:40px;height:40px;padding:9px;color:#08776b;background:#e1f3ee;border-radius:12px}
-.tools761 .cvAction{color:white;background:linear-gradient(115deg,#075150,#06796c);border-color:#08675f}
-.tools761 .cvAction svg{color:#fff;background:#ffffff24}
-.tools761 .ats761{margin-inline-start:auto;border:1px solid #ffffff50;background:#ffffff15;color:#fff;border-radius:8px;padding:3px 8px;font-size:12px;white-space:nowrap}
-.tools761 button:focus-visible{outline:3px solid #147e91;outline-offset:3px}
-@media(hover:hover){.tools761 button:hover{filter:none;box-shadow:0 6px 15px #0751501c;border-color:#339b8e;transform:translateY(-2px)}}
-.tools761 button:active{transform:scale(.98)}
-@media(prefers-reduced-motion:reduce){.tools761 button{transition:none;transform:none}}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#087f78">
+  <meta name="description" content="Elixir شبكة الصيادلة المهنية في سوريا: علاقات وفرص عمل وأبحاث ودورات">
+  <title>Elixir | المجتمع الصيدلاني</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/elixir-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/elixir-180.png">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="preload" href="fonts/plex-arabic-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/member.css">
+  <script src="config.js"></script>
+  <script type="module" src="js/member/main.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="head">
+    <div class="logo"><img alt="" width="40" height="40" src="icons/elixir-64.png"><span>Elixir<small>مجتمع الصيادلة في سوريا</small></span></div>
+    <div id="greeting" hidden>
+      <details id="accountMenu">
+        <summary aria-label="قائمة حسابي" title="قائمة حسابي"><span class="avatar" id="memberPhoto"></span></summary>
+        <div class="menu" role="group" aria-label="أدوات الحساب">
+          <button type="button" data-click="openResume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18h8M8 14c0-2.6 6-2.6 6 0"/><circle cx="11" cy="8" r="1.6"/></svg><span>سيرتي الذاتية</span><span class="tag">تقييم <bdi>ATS</bdi></span></button>
+          <button type="button" data-click="myCases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 11h6M9 15h4"/></svg><span>بلاغاتي وطلباتي</span></button>
+          <button type="button" id="profileButton" data-click="openProfile" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="4"/><path d="M3 21v-2a7 7 0 0 1 10-6.3M13 21l.8-3.5 6-6a1.7 1.7 0 0 1 2.4 2.4l-6 6z"/></svg><span>إعدادات</span></button>
+          <hr>
+          <button type="button" data-click="logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/></svg><span>تسجيل الخروج</span></button>
+          <button type="button" class="danger" data-click="logoutEverywhere"><span>تسجيل الخروج من جميع الأجهزة</span></button>
+          <button type="button" class="danger" data-click="supportDeletion"><span>طلب حذف الحساب من الإدارة</span></button>
+        </div>
+      </details>
+      <b id="identity"></b>
+    </div>
+    <input id="search" type="search" aria-label="بحث" placeholder="ابحث عن صيادلة، وظائف، أبحاث…" data-input="search">
+  </div>
+  <nav id="nav" aria-label="أقسام Elixir"></nav>
+</div></header>
 
-#session{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-#session .tools761 button{margin:0;padding:6px 14px;min-height:46px}
-#session .tools761 svg{width:32px;height:32px;padding:6px}
-#account765{position:relative;flex:none}
-#account765 summary{display:flex;position:relative;padding:3px;list-style:none;cursor:pointer;border-radius:50%}
-#account765 summary::-webkit-details-marker{display:none}
-#account765 summary:focus-visible{outline:3px solid #08796c;outline-offset:3px}
-#account765 summary:after{content:"";position:absolute;bottom:0;left:0;width:16px;height:16px;border:2px solid white;border-radius:50%;background:#07665e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/15px no-repeat}
-#account765[open] summary:after{transform:rotate(180deg)}
-#account765 .tools761{position:absolute;z-index:15;top:calc(100% + 9px);inset-inline-start:0;width:min(310px,calc(100vw - 28px));max-height:calc(100dvh - 108px);overflow:auto;box-sizing:border-box;padding:12px;border:1px solid #d3e7e1;border-radius:20px;background:white;box-shadow:0 15px 42px #0c41332e}
-#account765 .end765{margin-top:3px;padding-top:9px;border-top:1px solid #e2eae8}
-#account765 .end765 button{width:100%;background:#fff7f6;color:#a63236;border-color:#f3d9d7}
-#account765 .end765 svg{color:#a63236;background:#fde8e6}
-@media(max-width:650px){
- .top .head{position:relative}
- #account765{position:static}
- #account765 .tools761{top:calc(50% - 2px);inset-inline-start:2px}
- #account765 .tools761 button{font-size:14px;gap:9px;padding:8px 10px}
- #account765 .tools761 svg{width:34px;height:34px;padding:7px}
- #account765 .ats761{padding:3px 6px;font-size:11px}
-}
-</style><style>
-.top .head{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(160px,29%);align-items:center;gap:18px}
-.top .head:has(#greeting762[hidden]){grid-template-columns:1fr minmax(190px,32%)}
-.top .head .search{width:100%;margin:0;justify-self:end}
-#greeting762{gap:12px;min-width:0;padding-inline-start:18px;border-inline-start:1px solid #d5e7e4}
-#greeting762 .hello756{min-width:0;display:grid;gap:3px}
-#greeting762 #identity{font-size:16px;line-height:1.5;color:#103e40;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#greeting762 [role=status]{display:flex;align-items:center;gap:6px;padding:0;background:none;color:#087264;font-size:12px}
-#greeting762 [role=status]:before{content:'';margin:0;width:7px;height:7px;border-radius:50%;background:#159a74}
-#greeting762 #memberPhoto{width:48px;height:48px;border:2px solid white;box-shadow:0 0 0 2px #a5e0d0}
+<main class="wrap">
+  <div id="toast" popover="manual" role="status"></div>
+  <div id="alerts" class="row" hidden>
+    <button type="button" id="jobAlert" class="alert" data-click="jobView" data-arg="alerts" hidden></button>
+    <button type="button" id="messageAlert" class="alert" data-click="section" data-arg="messages" hidden></button>
+  </div>
 
-#profileButton:focus-visible,#policy760 summary:focus-visible{outline:3px solid #218988;outline-offset:3px}
-.info762{padding-block:0 12px}
-.info762 #retention755{max-width:none;width:100%;margin:0 0 12px}
-#policy760{background:white;border:1px solid #cfe4df;border-radius:14px;padding:0 16px;scroll-margin-top:220px;color:#234447}
-#policy760 summary{font-weight:700;padding-block:13px;font-size:15px}
-#policy760[open]{padding-bottom:16px}
-@media(max-width:980px){
- .top .head,.top .head:has(#greeting762[hidden]){grid-template-columns:auto minmax(0,1fr);gap:12px}
- .top .head .search{grid-column:1/-1;order:4;max-width:none}
- .top .head>div>.muted,.top .head .brand-sub{display:none}
-}
-@media(max-width:620px){
- .top .head{gap:9px}
- #greeting762{border:0;padding:0;gap:8px}
- #greeting762 #memberPhoto{width:36px;height:36px;font-size:16px}
- #greeting762 #identity{font-size:13px;line-height:1.45}
- #greeting762 [role=status]{font-size:11px;gap:4px}
+  <section id="account">
+    <p id="intro">سجّل الدخول لنشر مشاركاتك ومتابعتها، والوصول إلى دليل الأعضاء وتجهيز سيرة ذاتية مع تقييم توافقها مع الفرصة.</p>
+    <form id="login">
+      <div id="nameBox" hidden>
+        <label for="displayName">اسم العرض المهني</label>
+        <input id="displayName" maxlength="80" autocomplete="name" placeholder="الاسم الذي سيظهر للزملاء">
+        <small>سيظهر اسم العرض للأعضاء بعد تأكيد بريدك. يمكنك إخفاء ملفك من قائمة الصورة الشخصية ← إعدادات.</small>
+      </div>
+      <label for="mail">البريد الإلكتروني</label>
+      <input id="mail" type="email" dir="ltr" autocomplete="username" required>
+      <label for="pass">كلمة المرور</label>
+      <input id="pass" type="password" dir="ltr" autocomplete="current-password" required>
+      <fieldset id="gate" hidden disabled>
+        <legend>إكمال التسجيل</legend>
+        <small>استخدم كلمة مرور من 12 محرفاً على الأقل.</small>
+        <button type="button" class="alt mini" data-click="openPolicy">قراءة السياسات</button>
+        <label class="check"><input required type="checkbox" id="acceptPrivacy"><span>أوافق على سياسة الخصوصية ومعالجة بياناتي.</span></label>
+        <label class="check"><input required type="checkbox" id="acceptRules"><span>أوافق على قواعد النشر ومراجعة البلاغات وتتبع حالة الرسائل والحظر.</span></label>
+        <canvas id="gateImage" width="220" height="60" aria-label="اختبار مرئي من ستة أرقام"></canvas>
+        <div class="row"><button type="button" class="mini alt" data-click="newChallenge">تغيير الصورة</button><small id="gateStatus" role="status"></small></div>
+        <label>اكتب الأرقام الستة من اليسار إلى اليمين<input id="gateAnswer" required inputmode="numeric" dir="ltr" autocomplete="off" maxlength="6"></label>
+      </fieldset>
+      <div class="form-actions"><button id="submitLogin">تسجيل الدخول</button><button type="button" class="alt" id="signup">إنشاء حساب جديد</button></div>
+      <button type="button" class="link" id="forgot">نسيت كلمة المرور؟</button>
+    </form>
+    <p id="feedback" role="status"></p>
+  </section>
 
+  <div class="columns" id="columns">
+    <aside id="left" aria-label="ملفي"></aside>
+    <section id="main"></section>
+    <aside id="right" aria-label="معلومات"></aside>
+  </div>
+</main>
 
- .top .head .logo{font-size:21px;gap:5px}
-}
-@media(max-width:400px){
- .top .head:has(#greeting762:not([hidden])) .logo{flex-direction:column;gap:1px;font-size:15px}
-}
-</style><style>
-.support764{width:min(540px,94vw);max-height:90dvh;box-sizing:border-box;padding:18px;border:1px solid #c9e6df;border-radius:20px;box-shadow:0 12px 50px #00292238;color:#153e41;overflow:auto;overflow-wrap:anywhere}
-.support764::backdrop{background:#102e3bb0}
-.support764 h3{margin:0}.support764 .between{display:flex;align-items:center;justify-content:space-between}
-.support764 textarea{width:100%;margin:5px 0;box-sizing:border-box;font:inherit}
-.support764 button{margin:4px 0 4px 6px}
-.support764 details,#supportBox764{background:#eff8f6;padding:12px;margin:9px 0;border-radius:12px}
-.support764 summary,#supportBox764 summary{cursor:pointer;color:#075c53;font-weight:700}
-.support764 p,.log764>div{white-space:pre-wrap}
-.log764{max-height:34dvh;overflow:auto;margin:10px 0;min-height:44px}
-.log764>div{margin:6px 0 6px auto;padding:10px;background:#f0f3f6;border-radius:12px;max-width:90%;width:fit-content}
-.log764 .mine764{margin-inline-start:auto;margin-inline-end:0;background:#d8f6ec}
-#supportBox764 .row764{display:block;width:100%;text-align:right;background:white;color:#174841;border:1px solid #b5dad3;margin:8px 0;overflow-wrap:anywhere;white-space:normal;padding:12px}
-#supportCount764{color:#ae2340}.contact764{width:100%;background:#06655c}
-</style><style>
-main:has(.feed766) #session .tools761{display:none}
-main:has(.feed766) #account:has(#login[hidden]):has(#unread757[hidden]):has(#feedback:empty){display:none}
-.feed766{position:relative;padding:10px;--refresh-width:158px}
-.feed766 .compose766>summary,.feed766 .refresh766{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:12px;font:700 14px/1.45 system-ui,Tahoma,sans-serif;min-height:48px;text-align:center;padding:5px 8px;cursor:pointer}
-.feed766 .compose766>summary{margin-inline-end:calc(var(--refresh-width) + 8px);list-style:none;background:#08766b;color:white}
-.feed766 .compose766>summary::-webkit-details-marker{display:none}
-.feed766 .compose766[open]>summary{background:#07564f}
-.feed766 .refresh766{position:absolute;top:10px;inset-inline-end:10px;width:var(--refresh-width);color:#075c54;background:#e8f6f2;border:1px solid #bee2d9;margin:0}
-.refresh766 svg{width:19px;height:19px;flex:none}
-.feed766 .postform{margin:12px 0 0}
-@media(max-width:540px){
- .feed766{--refresh-width:42%}
- .feed766 .compose766>summary,.feed766 .refresh766{font-size:13px;min-height:56px;padding:5px;gap:4px}
- .refresh766 svg{width:16px;height:16px}
-}
-</style></head><body><header class="top"><div class="wrap"><div class="head"><div><div class="logo"><img class="brand-mark" alt="" width="39" height="39" src="icons/elixir-64.png"> Elixir <span class="muted brand-sub">| مجتمع الصيادلة</span></div><div class="muted">معرفة · علاقات · فرص | شبكة الصيادلة في سوريا</div></div><div class="idRow" id="greeting762" hidden><details id="account765"><summary aria-label="قائمة حسابي" title="قائمة حسابي"><span class="avatar" id="memberPhoto"></span></summary>
-<div class="tools761" role="group" aria-label="أدوات الحساب">
-<button type="button" class="cvAction" onclick="resume760()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18h8M8 14c0-2.6 6-2.6 6 0"/><circle cx="11" cy="8" r="1.6"/></svg><span>سيرتي الذاتية</span> <span class="ats761">تقييم <bdi>ATS</bdi></span></button>
-<button type="button" onclick="Service75.mine()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#e1f3ee"/><path d="M9 11h6M9 15h4"/></svg><span>بلاغاتي وطلباتي</span></button>
-<button id="profileButton" type="button" hidden onclick="openProfile()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="4"/><path d="M3 21v-2a7 7 0 0 1 10-6.3M13 21l.8-3.5 6-6a1.7 1.7 0 0 1 2.4 2.4l-6 6z"/></svg><span>إعدادات</span></button>
-<div class="end765"><button type="button" onclick="Support764.open(null,null,'','delete77')">طلب حذف الحساب من الإدارة</button><button type="button" onclick="logoutEverywhere77()">تسجيل الخروج من جميع الأجهزة</button><button type="button" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/></svg>تسجيل الخروج</button></div></div></details><div class="hello756"><b id="identity"></b><span role="status">تم تسجيل الدخول.</span></div></div><input id="search" class="search" placeholder="ابحث عن صيادلة، وظائف، أبحاث..." oninput="render()"></div><nav class="nav" id="nav" aria-label="أقسام Elixir"></nav></div></header><main class="wrap"><div id="toast" class="notice hide"></div><button id="jobAlert" hidden onclick="switchJobs('alerts')">إشعارات التوظيف</button><section class="card" id="account"><p id="intro">سجّل الدخول لنشر مشاركاتك ومتابعتها، والوصول إلى دليل الأعضاء وتجهيز سيرة ذاتية مع تقييم توافقها مع الفرصة.</p><form id="login"><div id="nameBox" hidden><label for="full">اسم العرض المهني</label><input id="full" maxlength="80" autocomplete="name" placeholder="الاسم الذي سيظهر للزملاء"><small>سيظهر اسم العرض للأعضاء بعد تأكيد بريدك. يمكنك إخفاء ملفك من قائمة الصورة الشخصية ← إعدادات.</small></div><label for="mail">البريد الإلكتروني</label><input id="mail" type="email" dir="ltr" autocomplete="username" required><label for="pass">كلمة المرور</label><input id="pass" type="password" dir="ltr" autocomplete="current-password" required><fieldset hidden disabled id="gate760"><legend>إكمال التسجيل</legend><small>استخدم كلمة مرور من 12 محرفاً على الأقل.</small>
-<button type="button" class="alt mini" onclick="el('policy760').open=true;el('policy760').scrollIntoView()">قراءة السياسات</button>
-<label><input required type="checkbox" id="privacy760">أوافق على سياسة الخصوصية ومعالجة بياناتي.</label>
-<label><input required type="checkbox" id="rules760">أوافق على قواعد النشر ومراجعة البلاغات وتتبع حالة الرسائل والحظر.</label>
-<canvas id="image760" width="220" height="60" aria-label="اختبار مرئي من ستة أرقام"></canvas>
-<button type="button" class="mini alt" onclick="newGate760()">تغيير الصورة</button><small id="state760" role="status"></small>
-<label>اكتب الأرقام الستة من اليسار إلى اليمين<input id="answer760" required inputmode="numeric" dir="ltr" autocomplete="off" maxlength="6"></label></fieldset><button id="submitLogin">تسجيل الدخول</button><button type="button" class="alt" id="signup">إنشاء حساب جديد</button></form><div id="feedback" role="status"></div><div id="session" hidden><button hidden id="unread757" onclick="Chat.back()"></button><div class="tools761"><button type="button" onclick="refreshCommunity()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M20.5 10A8.6 8.6 0 0 0 5 7M3.5 14A8.6 8.6 0 0 0 19 17"/></svg><span>تحديث المنشورات</span></button></div></div></section><div class="grid"><aside class="side" id="left"></aside><section id="main"></section><div class="rail755"><aside class="side" id="right"></aside></div></div></main><div class="wrap info762"><section id="retention755" class="card" aria-labelledby="retentionTitle"><h3 id="retentionTitle"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>قبل حذف المواد</h3><p>نحتفظ بالمواد العامة المنتهية <strong>90 يوماً</strong> على الأقل بعد انتهاء عرضها. قبل حذف الأصل سيظهر هنا تنبيه لمدة <strong>14 يوماً</strong> على الأقل.</p> <p>نستثني المحفوظات والطلبات والبلاغات ومنشورات الأعضاء.</p><div id="archive75" hidden role="status" style="background:#fff3d4;color:#684100;padding:12px;border-radius:12px;overflow-wrap:anywhere;max-height:260px;overflow:auto"></div></section><details style="margin:10px 0;line-height:1.9" id="policy760"><summary style="cursor:pointer;color:#08695f">سياسة الخصوصية وقواعد الاستخدام · 7.6</summary>
-<h3>الحساب والبيانات</h3>Elixir مجتمع مهني للصيادلة. استخدم بريداً يخصك وقدّم معلومات صحيحة. تأكيد البريد واختبار التحقق لا يثبتان الترخيص المهني. نعالج البريد وبيانات الحساب والملف والصورة والمنشورات والمحفوظات والطلبات والمراسلات لتشغيل الخدمة ومكافحة الإساءة، عبر Supabase وCloudflare. نسجّل وقت الموافقة وإصدار السياسة ونستخدم معرّفاً مؤقتاً مشتقاً من بيانات الاتصال للحد من محاولات التسجيل.
-<p>يرى الأعضاء الاسم والمعلومات المهنية المتاحة حسب إعدادات الظهور. إخفاء الملف لا يسحب ما شاركته سابقاً. تظهر بيانات التقديم للجهات المعنية والإدارة. السيرة المعدّلة ووصف الوظيفة يعالجان على جهازك، ولا يُرسلان تلقائياً لأصحاب العمل.</p>
-<h3>النشر والمراجعة</h3>لا تنشر بيانات مرضى أو محتوى مسيئاً أو مضللاً أو منتحلاً أو إعلانات مخالفة أو مواد بلا حق نشر. للإدارة مراجعة الطلبات وقبولها أو رفضها أو سحبها، وتقييد الحساب أو حظره عند الإساءة. المواد العلمية للنقاش المهني. تحقّق من الفرص الخارجية وشروطها قبل التعامل.
-<h3>الرسائل والبلاغات</h3>تصل المراسلات الموجّهة إلى الإدارة إلى فريق الإدارة، ويرى الفريق المنشور المرتبط باستفسار الرفض. تُحفظ الرسائل على الخادم مع هوية الطرفين ووقت الإرسال وحالة القراءة. لا تعرض لوحة الإدارة المحادثات كاملة. عند الإبلاغ تعرض الرسالة المحددة وبيانات الطرفين والتوقيت. يوقف الحظر المراسلة بالاتجاهين ويُسجّل الحظر ورفعه لدى الإدارة. تجنّب المعلومات الحساسة.
-<h3>الاحتفاظ والطلبات</h3>تبقى بيانات الحساب والرسائل وسجلات المراجعة محفوظة لأغراض الخدمة وتسوية الشكاوى دون حذف تلقائي محدد المدة حالياً. للمواد العامة المنتهية سياسة أرشفة منفصلة. عدّل معلوماتك من الملف المهني وراسل إدارة Elixir لطلب الوصول أو التصحيح أو الحذف أو الاعتراض على قرار. يمكنك رفض الشروط بالعودة إلى تسجيل الدخول دون إنشاء حساب.<button type="button" class="alt mini" onclick="el('policy760').open=false;el('account').scrollIntoView({block:'center'})">العودة إلى الحساب</button></details>
-</div><footer class="footer">Elixir • الإصدار 7.7.0 • الحساب والمنشورات وطلبات التوظيف ومحفوظات الفرص والرسائل مرتبطة بالخادم • بقية الميزات محلية للتجربة</footer><div id="modal" class="modal hide" onclick="if(event.target===this)closeModal()"><div class="card" id="modalContent"></div></div><script>
-let KEY='elixir_network_v1',member=null,draft='';const defaults={profile:{name:'زائر',role:'معاينة',city:'سوريا',bio:'',skills:'',privacy:'members',verified:false},posts:[],jobs:[],people:[],orgs:[],groups:[],research:[],courses:[],messages:[],connections:[],applications:[],savedJobs:[],joinedGroups:[],likes:[],adReports:[],ads:[]};let data;try{data=JSON.parse(localStorage.getItem(KEY))||structuredClone(defaults)}catch(e){data=structuredClone(defaults)};cleanSamples();let tab='feed',filter='الكل';function cleanSamples(){
- data.people=[];data.connections=data.connections.filter(id=>!([1,2,3].includes(id)));
- for(const k of ['posts','jobs','orgs','research','courses','ads']) data[k]=(data[k]||[]).filter(x=>!([1,2,3].includes(x.id)));
- data.groups=[];if(!member)data.profile=structuredClone(defaults.profile)
-}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(member&&member.user_metadata?.elixir_profile75?{...data,profile:defaults.profile}:data))}catch(e){notify('تعذر الحفظ المحلي؛ صدّر بياناتك.')}}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function notify(s){let e=document.getElementById('toast');e.textContent=s;e.classList.remove('hide');setTimeout(()=>e.classList.add('hide'),4000)}function modal(html){document.getElementById('modalContent').innerHTML=html;document.getElementById('modal').classList.remove('hide')}function closeModal(){if(document.getElementById("cv760")?.dataset?.dirty==="yes"&&member&&!confirm("ستُفقد تعديلات السيرة غير المنزّلة. إغلاق المحرّر؟"))return;document.getElementById('modal').classList.add('hide');document.getElementById('modalContent').innerHTML=''}function go(t){if(tab!==t)document.getElementById('search').value='';if(t==="people"&&member)document.getElementById("search").value="";tab=t;if(member&&['feed','saved','jobs','orgs','courses','research','discover','invest','library'].includes(t))Desk.route(t);filter='الكل';render();window.scrollTo(0,0);if(t==='people'&&member)loadDirectory();if(member&&(t==='saved'||Object.hasOwn(sections,t)))reloadPosts();if(member&&(t==='jobs'||t==='saved'))syncJobs()}function find(q,...v){return v.join(' ').toLowerCase().includes(q)}function matching(arr,fn){let q=document.getElementById('search').value.trim().toLowerCase();return arr.filter(x=>!q||fn(x,q))}function chip(s){return `<span class="pill">${esc(s)}</span>`}function empty(){return '<div class="card empty">لا توجد نتائج مطابقة. جرّب تعديل البحث أو إضافة محتوى جديد.</div>'}const sectionIcons={
- feed:'M3 10 12 3l9 7v10H15v-7H9v7H3Z',
- discover:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z',
- jobs:'M3 7h18v13H3z M8 7V4h8v3 M3 11q9 5 18 0 M12 13v3',
- saved:'M5 4Q5 3 6 3H18Q19 3 19 4V21L12 16L5 21Z',
- library:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
- invest:'M3 20h18M5 16v-3m6 3V9m6 7v-5M4 9l6-5 5 2 5-4m-4 0h4v4',
- people:'M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2',
- orgs:'M3 21h18M5 21V3h10v18m0-12h5v12M8 7h4M8 11h4m-4 4h4',
- groups:'M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M6 20a6 6 0 0 1 12 0M5 6a3 3 0 0 0 0 6M2 19q0-4 4-4M19 6a3 3 0 0 1 0 6M22 19q0-4-4-4',
- research:'M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10',
- courses:'M2 9l10-5 10 5-10 5ZM6 11v6q6 5 12 0v-6m4-2v7',
- messages:'M3 4h18v14H9l-6 4ZM7 9h10M7 13h6',
- ads:'M3 9h6l11-5v16L9 15H3ZM9 9v6M5 15l2 6h4l-2-6',
- dashboard:'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
- all:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
-};
-let badgeTotal758=0;
-function setMailBadge(total){
- badgeTotal758=total;
- for(const node of document.querySelectorAll?.('#nav .badge758')||[]){
-  node.hidden=!total;
-  node.textContent=total>99?'99+':total?String(total):'';
-  node.closest('button').setAttribute('aria-label',total?'الرسائل، غير المقروءة '+total:'الرسائل');
- }
-}
-function sectionBar(navs){
- const nav=document.getElementById('nav'),names=Object.fromEntries(navs);
- const mobile=typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches;
- const key=tab+'-'+mobile;
- if(nav.dataset?.layout===key)return;
- const pins=mobile?['feed','jobs','discover','messages']:['feed','discover','jobs','invest','library','saved','messages'];
- if(names[tab]&&!pins.includes(tab))pins[pins.length-2]=tab;
- const short={jobs:'الوظائف',discover:'مختارات',library:'المكتبة',courses:'الدورات',dashboard:'بياناتي'};
- const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+sectionIcons[k]+'"/></svg>';
- const btn=(k,pin=false)=>'<button type="button" aria-label="'+names[k]+'" '+(tab===k?'class="active" aria-current="page"':'')+' onclick="selectSection(this,\''+k+'\')">'+(k==='messages'?'<span class="mail758">'+icon(k)+'<i class="badge758" dir="ltr" hidden aria-hidden="true"></i></span>':icon(k))+'<span>'+((pin&&mobile&&short[k])||names[k])+'</span></button>';
- const groups=[['المجتمع',['feed','people','groups','messages']],['الفرص والأعمال',['jobs','invest','orgs','ads']],['التعلّم والمعرفة',['discover','library','research','courses']],['مساحتي',['saved','dashboard']]];
- nav.innerHTML=pins.map(k=>btn(k,true)).join('')+'<details id="allSections"><summary aria-label="كل الأقسام">'+icon('all')+'<span>'+(mobile?'الأقسام':'كل الأقسام')+'</span></summary><div class="sections">'+groups.map(([label,keys])=>'<div><b>'+label+'</b>'+keys.map(k=>btn(k)).join('')+'</div>').join('')+'</div></details>';
- if(nav.dataset)nav.dataset.layout=key;
- setMailBadge(badgeTotal758);
-}
-function selectSection(b,k){
- const keyboard=b.matches(':focus-visible');
- document.getElementById('allSections').open=false;
- if(k==='messages'&&member)Chat.back();else go(k);
- if(keyboard)document.querySelector('#nav>button[aria-current]')?.focus({preventScroll:true});
-}
-function foldSections(e){
- const account=document.getElementById('account765');
- if(account?.open){
- if(e.key==='Escape'){account.open=false;account.querySelector('summary').focus()}
- else if(!account.contains(e.target)||(e.type==='click'&&e.target.closest('button')))account.open=false;
- }
- const menu=document.getElementById('allSections');
- if(!menu?.open)return;
- if(e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}
- else if(!menu.contains(e.target))menu.open=false;
-}
-document.addEventListener('click',foldSections);
-document.addEventListener('focusin',foldSections);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')foldSections(e)});
-if(typeof matchMedia==='function')matchMedia('(max-width:760px)').addEventListener('change',()=>render());
-function render(){const navs=[['feed','الرئيسية'],['saved','محفوظاتي'],['discover','مختارات Elixir'],['invest','الاستثمار'],['library','المكتبة العلمية'],['people','الأعضاء'],['orgs','المؤسسات'],['jobs','الوظائف والورديات'],['groups','المجموعات'],['research','الأبحاث'],['courses','الدورات والفعاليات'],['messages','الرسائل'],['ads','الإعلانات'],['dashboard','بياناتي المحلية']];sectionBar(navs);document.getElementById('left').innerHTML=`<div class="card"><div class="line"><div class="avatar">${typeof picture756==='function'?picture756(personPic,data.profile.name):esc(data.profile.name.slice(0,1))}</div><div><b>${esc(data.profile.name)}</b><div class="muted">${esc(data.profile.role)} • ${esc(data.profile.city)}</div></div></div><p class="muted">${esc(data.profile.bio)}</p>${chip(data.profile.verified?'موثق':'غير موثق — تجريبي')}<div class="sidebar-item">اتصالاتي: <b>${data.connections.length}</b></div><div class="sidebar-item">طلباتي: <b><span id="myJobCount">—</span></b></div><button class="alt" style="width:100%;margin-top:12px" onclick="openProfile()">تعديل ملفي</button></div><div class="card"><b>الخصوصية</b><p class="muted">ملفك: ${data.profile.privacy==='public'?'عام':data.profile.privacy==='private'?'خاص':'للأعضاء'}</p><p class="small muted">إخفاء ملفك من الدليل لا يخفي اسمك في المنشورات المعتمدة.</p></div>`;document.getElementById('right').innerHTML=`<div class="card"><b>مجتمع مهني مسؤول</b><p class="muted">المعلومات العلمية للنقاش وليست وصفات علاجية. لا تنشر بيانات المرضى.</p></div><div class="card"><b>إعلانات مهنية</b><p class="muted">الإعلانات الدوائية تتطلب مراجعة قانونية وتنظيمية قبل النشر.</p><button class="alt mini" onclick="go('ads')">استعراض القسم</button></div><div class="card"><b>عن التجربة</b><p class="muted">تُحفظ الرسائل بين الأعضاء على الخادم. يُحفظ الملف المهني في حسابك.</p></div>`;document.getElementById('left').hidden=!member;
-if(!member)document.getElementById('left').innerHTML='<div class="card">شبكة الصيادلة في سوريا</div>';
-document.getElementById('left').hidden=false;
-if(document.getElementById('profileButton'))document.getElementById('profileButton').hidden=!member;
-if(!member&&document.getElementById('account765'))document.getElementById('account765').open=false;
-if(document.getElementById('greeting762'))document.getElementById('greeting762').hidden=!member;
-let html='';
-if(!member)html='<div class="card"><h3>مرحباً بك في Elixir</h3><p>سجّل الدخول لعرض الأعضاء والمنشورات وتقديم طلبات النشر.</p><button onclick="openLogin()">الدخول إلى حسابي</button></div>';
-else if(tab==='saved')html='<section class="card"><div class="between"><h3>محفوظاتي</h3><button class="alt mini" onclick="refreshCommunity()">تحديث الكل</button></div><p>تظهر هنا المواد المحفوظة المتاحة لحسابك. تختفي المواد المؤرشفة والمنتهية.</p></section><h3>فرص الأعضاء</h3><div id="items"></div><div id="externalContent">'+Desk.page()+'</div>';
-else if(tab==='people')html=directoryHTML();
-else if(tab==='messages')html=Chat.page();
-else if(tab==='dashboard')html=dashboard();
-else if(['discover','invest','library'].includes(tab))html='<div id="externalContent">'+Desk.page()+'</div>';
-else html=memberFeed();
-document.getElementById('main').innerHTML=html;if(member&&tab==='messages')Chat.refresh();if(member&&(tab==='saved'||Object.hasOwn(sections,tab)))paintPosts();if(member)jobNotify()}
-function openLogin(){document.getElementById('account').open=true;document.getElementById('mail').focus()}function join(id){if(!data.joinedGroups.includes(id))data.joinedGroups.push(id);save();render()}
+<footer class="wrap">
+  <section class="notice" aria-labelledby="retentionTitle">
+    <h2 id="retentionTitle">قبل حذف المواد</h2>
+    <p>نحتفظ بالمواد العامة المنتهية <strong>90 يوماً</strong> على الأقل بعد انتهاء عرضها. قبل حذف الأصل سيظهر هنا تنبيه لمدة <strong>14 يوماً</strong> على الأقل.</p>
+    <p>نستثني المحفوظات والطلبات والبلاغات ومنشورات الأعضاء.</p>
+    <div id="archiveNotice" class="notice warning" role="status" hidden></div>
+  </section>
+  <details id="policy">
+    <summary>سياسة الخصوصية وقواعد الاستخدام · 7.6</summary>
+    <h3>الحساب والبيانات</h3>
+    <p>Elixir مجتمع مهني للصيادلة. استخدم بريداً يخصك وقدّم معلومات صحيحة. تأكيد البريد واختبار التحقق لا يثبتان الترخيص المهني. نعالج البريد وبيانات الحساب والملف والصورة والمنشورات والمحفوظات والطلبات والمراسلات لتشغيل الخدمة ومكافحة الإساءة، عبر Supabase وCloudflare. نسجّل وقت الموافقة وإصدار السياسة ونستخدم معرّفاً مؤقتاً مشتقاً من بيانات الاتصال للحد من محاولات التسجيل.</p>
+    <p>يرى الأعضاء الاسم والمعلومات المهنية المتاحة حسب إعدادات الظهور. إخفاء الملف لا يسحب ما شاركته سابقاً. تظهر بيانات التقديم للجهات المعنية والإدارة. السيرة المعدّلة ووصف الوظيفة يعالجان على جهازك، ولا يُرسلان تلقائياً لأصحاب العمل.</p>
+<h3>النشر والمراجعة</h3>
+    <p>لا تنشر بيانات مرضى أو محتوى مسيئاً أو مضللاً أو منتحلاً أو إعلانات مخالفة أو مواد بلا حق نشر. للإدارة مراجعة الطلبات وقبولها أو رفضها أو سحبها، وتقييد الحساب أو حظره عند الإساءة. المواد العلمية للنقاش المهني. تحقّق من الفرص الخارجية وشروطها قبل التعامل.</p>
+    <h3>الرسائل والبلاغات</h3>
+    <p>تصل المراسلات الموجّهة إلى الإدارة إلى فريق الإدارة، ويرى الفريق المنشور المرتبط باستفسار الرفض. تُحفظ الرسائل على الخادم مع هوية الطرفين ووقت الإرسال وحالة القراءة. لا تعرض لوحة الإدارة المحادثات كاملة. عند الإبلاغ تعرض الرسالة المحددة وبيانات الطرفين والتوقيت. يوقف الحظر المراسلة بالاتجاهين ويُسجّل الحظر ورفعه لدى الإدارة. تجنّب المعلومات الحساسة.</p>
+    <h3>الاحتفاظ والطلبات</h3>
+    <p>تبقى بيانات الحساب والرسائل وسجلات المراجعة محفوظة لأغراض الخدمة وتسوية الشكاوى دون حذف تلقائي محدد المدة حالياً. للمواد العامة المنتهية سياسة أرشفة منفصلة. عدّل معلوماتك من الملف المهني وراسل إدارة Elixir لطلب الوصول أو التصحيح أو الحذف أو الاعتراض على قرار. يمكنك رفض الشروط بالعودة إلى تسجيل الدخول دون إنشاء حساب.</p>
+    
+    <button type="button" class="alt mini" data-click="closePolicy">العودة إلى الحساب</button>
+  </details>
+  <p class="muted version">Elixir · الإصدار 7.8.0 · الحساب والمنشورات وطلبات التوظيف ومحفوظات الفرص والرسائل مرتبطة بالخادم · بقية الميزات محلية للتجربة</p>
+</footer>
 
-function localArchive(){
- const entries=['posts','jobs','research','orgs'].flatMap(k=>data[k].map(a=>[a.title||a.name||a.author||'مسودة',a.body||a.desc||a.abstract||'']));
- if(!entries.length)return '';
- return '<div class="card"><h3>محتوى محلي سابق</h3><p>يمكنك نسخ النص وإرساله إلى القسم المناسب. لم يُنشر تلقائياً.</p>'+entries.map(([a,b])=>'<p><b>'+esc(a)+'</b></p><p>'+esc(b)+'</p>').join('')+'</div>'
-}function dashboard(){return localArchive()+ `<div class="card"><h3>لوحة بيانات النسخة المحلية</h3><div class="three">${[['محفوظات الجهاز القديمة',data.savedJobs.length],['مجموعات مختارة',data.joinedGroups.length],['تقديمات تجريبية لم تُرسل',data.applications.length],['الاتصالات',data.connections.length]].map(x=>`<div class="card" style="margin:0;text-align:center"><div class="metric">${x[1]}</div><div class="muted">${x[0]}</div></div>`).join('')}</div></div><div class="card"><h3>نقل البيانات لاحقًا</h3><p class="muted">يمكن تصدير البيانات بصيغة JSON تمهيدًا لبناء استيراد آمن إلى قاعدة بيانات مستقلة. لا توجد مزامنة بين الأجهزة.</p><div class="row"><button onclick="exportData()">تصدير JSON</button><button class="outline" onclick="resetData()">إعادة ضبط البيانات المحلية</button></div></div><div class="card status"><b>ما لم يُنفذ بعد</b><p class="muted">التحقق الحقيقي من الشهادات، الدفع، ورفع الملفات.</p></div>`}function exportData(){let blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='elixir-demo-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}function resetData(){if(confirm('إعادة ضبط بيانات المتصفح؟ لن تتغير منشورات الخادم.')){const profile=data.profile;data=structuredClone(defaults);if(member)data.profile=profile;save();render()}}render();</script><script src="config.js?v=2"></script><script src="directory.js?v=757"></script><script src="routes.js"></script><script src="time-v6.js"></script><script src="agenda-v6.js"></script><script src="jobs-v6.js?v=75"></script><script src="content-v7.js?v=757"></script><script src="recovery72.js?v=770"></script><script src="service75.js"></script><script src="support764.js?v=770"></script><script src="member-v7.js?v=770"></script><script>(()=>{
-const box=document.getElementById('session'),out=document.getElementById('archive75');
-let seq=0;
-async function showNotices(){
- const ticket=++seq;
-
- out.hidden=true;
- if(box.hidden||document.hidden)return;
- try{
- const list=await api('/rest/v1/rpc/elixir_notices75','POST',{});
- if(ticket!==seq||box.hidden||!list.length)return;
- const ul=document.createElement('ul');
- for(const row of list){
- const li=document.createElement('li');
- li.textContent=row.title+' — ابتداءً من '+row.earliest;
- ul.append(li);
- }
- out.replaceChildren('تنبيه قبل حذف النسخة الأصلية من المواد المنتهية التالية بعد التحقق من الأرشيف. احتفظ برابط المصدر إن احتجت إليه.',ul);
- out.hidden=false;
- }catch{if(ticket===seq&&!box.hidden){out.textContent='تعذّر تحميل مواعيد الحذف. أعد فتح الصفحة للمحاولة مجدداً.';out.hidden=false}}
-}
-new MutationObserver(showNotices).observe(box,{attributes:true,attributeFilter:['hidden']});
-document.addEventListener('visibilitychange',showNotices);
-setInterval(showNotices,3600000);
-showNotices();
-})();</script></body></html>
-
+<dialog id="modal" class="sheet"><div id="modalContent"></div></dialog>
+</body>
+</html>

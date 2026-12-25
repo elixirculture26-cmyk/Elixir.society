@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""يشغّل Elixir محلياً على خادم وهمي ويثبت أن المسارات الأساسية والحماية تعمل.
+
+الاستخدام:  python3 tools/verify/verify.py [--shots DIR]
+يحتاج:      pip install playwright && playwright install chromium
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+from mock_backend import PEER, Backend, serve, uid
+
+ROOT = Path(__file__).resolve().parents[2]
+SECTIONS = "feed saved discover invest library people orgs jobs groups research courses messages ads dashboard".split()
+results = []
+
+
+def check(name, passed, detail=""):
+    results.append(bool(passed))
+    print(("✓ " if passed else "✗ ") + name + (f"  [{detail}]" if detail and not passed else ""))
+
+
+class Session:
+    """متصفح معزول مع خادم وهمي خاص به."""
+
+    def __init__(self, browser, url, hostile=False, size=(1280, 900)):
+        self.url, self.backend, self.errors, self.dialogs = url, Backend(hostile), [], []
+        self.context = browser.new_context(viewport={"width": size[0], "height": size[1]}, locale="ar")
+        self.context.route("https://*.supabase.co/**", self.backend.handle)
+        self.page = self.context.new_page()
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.page.on("console", lambda m: m.type == "error" and "status of 4" not in m.text and self.errors.append(m.text))
+        self.page.on("dialog", lambda d: (self.dialogs.append(d.message), d.accept()))
+
+    def login(self, path="/"):
+        p = self.page
+        p.goto(self.url + path)
+        p.fill("#mail", "rana@example.com")
+        p.fill("#pass", "correct-horse-1")
+        p.press("#pass", "Enter")
+        p.wait_for_selector("#login", state="hidden")
+        p.wait_for_timeout(400)
+        return self
+
+    def section(self, name):
+        self.page.evaluate("s => [...document.querySelectorAll(s)].at(-1).click()", f'#nav [data-click="section"][data-arg="{name}"]')
+        self.page.wait_for_timeout(200)
+
+    def called(self, text, op=None):
+        return [c for c in self.backend.calls if text in c[1] and (op is None or c[3].get("op") == op)]
+
+    @property
+    def pwned(self):
+        return self.page.evaluate("!!window.PWN")
+
+
+def static_checks():
+    code = [*ROOT.glob("*.html"), *ROOT.glob("admin/*.html"), *ROOT.glob("js/**/*.js")]
+    inline = [f.name for f in code if re.search(r"""\son(click|input|change|toggle|submit|error|load)\s*=\s*["']""", f.read_text(encoding="utf8"))]
+    check("لا يوجد كود مضمّن في HTML", not inline, inline)
+    secrets = [f.name for f in [*code, ROOT / "config.js"] if re.search(r"sb_secret_|service_role|eyJ[\w-]{20}", f.read_text(encoding="utf8"))]
+    check("لا توجد مفاتيح سرية", not secrets, secrets)
+    csp = (ROOT / "_headers").read_text(encoding="utf8")
+    check("سياسة CSP تمنع الكود المضمّن", "script-src 'self';" in csp and "script-src-attr 'none'" in csp)
+
+
+def security(browser, url):
+    s = Session(browser, url).login()
+    p = s.page
+    p.evaluate("""() => { const d = document.createElement('div'); d.innerHTML = '<img src=x onerror="window.H=1">'; document.body.append(d);
+                          const e = document.createElement('script'); e.textContent = 'window.H=1'; document.body.append(e); }""")
+    p.wait_for_timeout(200)
+    check("المتصفح يرفض تنفيذ كود محقون", not p.evaluate("window.H"))
+
+    for kind in ("", "&type=signup"):
+        s = Session(browser, url).login()
+        p = s.page
+        p.goto("about:blank")
+        p.goto(url + "/#access_token=ATTACKER&refresh_token=x&expires_in=3600" + kind)
+        p.wait_for_timeout(500)
+        asked = p.locator("#confirmAccount").is_visible()
+        if asked:
+            check("رابط الدخول يعرض بريد الحساب قبل فتحه", "attacker@example.com" in p.inner_text("#confirmAccount"))
+            p.click("#confirmAccount button:not(.alt)")
+            p.wait_for_timeout(500)
+        check(f"رابط مزوّر{kind or ' بلا نوع'} لا يبدّل الحساب", "رنا" in p.inner_text("#identity"))
+        check("الرموز أزيلت من عنوان الصفحة", "access_token" not in p.url)
+        if asked:
+            p.goto("about:blank")
+            p.goto(url + "/#access_token=ATTACKER&refresh_token=x&type=signup")
+            p.click("#confirmAccount button.alt")
+            p.wait_for_timeout(400)
+            check("رابط تأكيد البريد الصحيح ما زال يعمل بعد الموافقة", "المهاجم" in p.inner_text("#identity"))
+
+    s = Session(browser, url, hostile=True).login()
+    for name in SECTIONS:
+        s.section(name)
+    for view in ("agenda", "saved", "sent", "inbox", "alerts", "browse"):
+        s.page.click(f'#jobTabs [data-arg="{view}"]') if s.page.locator("#jobTabs").count() else (s.section("jobs"), s.page.click(f'#jobTabs [data-arg="{view}"]'))
+        s.page.wait_for_timeout(100)
+    s.section("people")
+    s.page.click('[data-click="chatStart"]')
+    s.page.wait_for_timeout(300)
+    for action in ("openResume", "openProfile", "myCases"):
+        s.page.evaluate("a => document.querySelector(`.menu [data-click=${a}]`).click()", action)
+        s.page.wait_for_timeout(200)
+        s.page.keyboard.press("Escape")
+    s.page.evaluate("document.querySelector('[data-click=supportDeletion]').click()")
+    s.page.wait_for_timeout(300)
+    check("محتوى خبيث في كل أقسام العضو لا يُنفّذ", not s.pwned)
+
+    s = Session(browser, url, hostile=True).login("/admin/")
+    s.page.evaluate("document.querySelectorAll('#panel details').forEach(d => d.open = true)")
+    s.page.click("#membersButton")
+    s.page.wait_for_timeout(600)
+    check("محتوى خبيث في لوحة الإدارة لا يُنفّذ", not s.pwned and len(s.page.inner_text("#panel")) > 2000)
+    bad = s.page.evaluate("[...document.querySelectorAll('a')].filter(a => a.protocol === 'javascript:').length")
+    check("لا توجد روابط javascript:", bad == 0)
+
+
+def member(browser, url, shots):
+    s = Session(browser, url).login()
+    p = s.page
+    for name in SECTIONS:
+        s.section(name)
+        check(f"قسم {name} يعرض محتوى", len(p.inner_text("#main")) > 40)
+
+    s.section("feed")
+    p.click(".compose summary")
+    p.fill("#newPost", "منشور تجريبي للتحقق من النشر")
+    p.click("#sendShared")
+    p.wait_for_timeout(300)
+    sent = [c for c in s.called("/rest/v1/elixir_posts") if c[0] == "POST"]
+    check("نشر منشور يصل إلى الخادم مرة واحدة", len(sent) == 1 and sent[0][3]["body"].startswith("منشور تجريبي"))
+    check("تفريغ النموذج بعد النشر", p.input_value("#newPost") == "" and "بانتظار المراجعة" in p.inner_text("#toast"))
+
+    s.backend.fail["elixir_posts?select"] = 422
+    p.evaluate("document.querySelector('.compose').open = true")
+    p.fill("#newPost", "منشور باسم غير مسموح")
+    p.click("#sendShared")
+    p.wait_for_timeout(300)
+    check("رفض الاسم المنتحل يظهر بسبب واضح والنص محفوظ", "اسم العرض غير مسموح" in p.inner_text("#postInfo") and p.input_value("#newPost") == "منشور باسم غير مسموح")
+    s.backend.fail.clear()
+
+    s.section("jobs")
+    p.click('#jobTabs [data-arg="browse"]')
+    p.click(".compose summary")
+    p.fill('[data-input="postField"][data-arg="0"]', "وردية ليلية")
+    p.fill('[data-input="postField"][data-arg="1"]', "صيدلية الشام")
+    p.fill("#jobPhone", "٠٩١٢٣٤٥٦٧٨")
+    p.click('[data-click="addSlot"]')
+    p.fill('[data-extra="start"][data-input="slotTime"]', "2099-01-01T20:00")
+    p.fill('[data-extra="end"][data-input="slotTime"]', "2099-01-02T02:00")
+    p.fill("#newPost", "تغطية وردية ليلية")
+    p.click("#sendShared")
+    p.wait_for_timeout(300)
+    jobs = s.called("elixir_jobs_v6", "publish")
+    args = jobs[0][3]["args"] if jobs else {}
+    check("نشر وردية بموعد ورقم بأرقام عربية", args.get("phone") == "+963912345678" and args.get("slots") == [{"start": "2099-01-01T20:00", "end": "2099-01-02T02:00"}], args)
+
+    p.click('#jobTabs [data-arg="inbox"]')
+    p.click('[data-click="job"][data-arg="accepted"]')
+    p.wait_for_timeout(200)
+    check("قبول طلب توظيف بعد التأكيد", s.called("elixir_jobs_v6", "accepted") and any("إتاحة رقمي واتساب" in d for d in s.dialogs))
+
+    s.section("people")
+    p.click('[data-click="chatStart"]')
+    p.fill("#chatBody", "مرحباً")
+    p.click("#chatForm [type=submit]")
+    p.wait_for_timeout(300)
+    messages = s.called("elixir_chat757", "send")
+    check("إرسال رسالة لعضو", len(messages) == 1 and messages[0][3]["args"]["peer"] == PEER and p.input_value("#chatBody") == "")
+
+    p.click("#accountMenu summary")
+    p.keyboard.press("Escape")
+    check("مفتاح Escape يغلق القائمة ويعيد التركيز", not p.evaluate("accountMenu.open") and p.evaluate("document.activeElement.matches('#accountMenu summary')"))
+    p.click("#accountMenu summary")
+    p.click("#profileButton")
+    p.fill("#pName", "رنا الأحمد")
+    p.click('[data-click="addHistory"][data-arg="jobs"]')
+    p.click("#profileForm [type=submit]")
+    p.wait_for_timeout(300)
+    check("حفظ الملف المهني", "رنا الأحمد" in p.inner_text("#identity") and not p.evaluate("modal.open"))
+
+    p.click("#accountMenu summary")
+    p.click('[data-click="openResume"]')
+    p.fill("#cv-phone", "+963912345678")
+    check("السيرة الذاتية تحسب الجاهزية", re.search(r"\d+%", p.inner_text("#cvScore")) and "رنا الأحمد" in p.inner_text("#resume"))
+    pdf = p.pdf()
+    check("طباعة السيرة تنتج PDF", len(pdf) > 5000)
+    if shots:
+        Path(shots, "resume.pdf").write_bytes(pdf)
+    p.keyboard.press("Escape")
+
+    p.click("#accountMenu summary")
+    p.click('[data-click="logout"]')
+    p.wait_for_timeout(300)
+    clean = p.evaluate("Object.keys(sessionStorage).length === 0") and "رنا" not in p.inner_text("body")
+    check("الخروج يمسح الجلسة والبيانات المعروضة", clean and s.called("logout?scope=local"))
+    check("لا أخطاء في المتصفح (عضو)", not s.errors, s.errors[:3])
+
+    p.click("#signup")
+    p.fill("#displayName", "عضو جديد")
+    p.fill("#mail", "new@example.com")
+    p.fill("#pass", "short")
+    for box in ("#acceptPrivacy", "#acceptRules"):
+        p.check(box)
+    p.fill("#gateAnswer", "١٢٣٤٥٦")
+    p.click("#submitLogin")
+    check("رفض كلمة مرور قصيرة", "12 محرفاً" in p.inner_text("#feedback"))
+    p.fill("#pass", "long-enough-pass")
+    p.click("#submitLogin")
+    p.wait_for_timeout(300)
+    signup = s.called("/auth/v1/signup")
+    check("إنشاء حساب بعد اختبار التحقق", len(signup) == 1 and s.called("gate760", "check")[0][3]["args"]["answer"] == "123456")
+
+    s = Session(browser, url)
+    s.page.goto(url + "/#type=recovery&access_token=R")
+    s.page.fill("#recoveryNew", "a-new-password-1")
+    s.page.fill("#recoveryRepeat", "a-new-password-1")
+    s.page.click("#recoverySend")
+    s.page.wait_for_timeout(300)
+    check("استعادة كلمة المرور تنهي بقية الجلسات", "تم تغيير" in s.page.inner_text("#recoveryTitle") and s.called("logout?scope=global"))
+
+
+def admin(browser, url):
+    s = Session(browser, url).login("/admin/")
+    p = s.page
+    p.click("#membersButton")
+    check("المدير يرى صاحب الحساب والاسم المختلف", "اسم مختلف" in p.inner_text("#items") and PEER[:8] in p.inner_text("#items"))
+    p.click('#items article:has-text("ينتظر المراجعة") button:has-text("اعتماد ونشر")')
+    p.wait_for_timeout(400)
+    patch = [c for c in s.backend.calls if c[0] == "PATCH"]
+    check("اعتماد منشور يشترط حالته السابقة", len(patch) == 1 and uid(6) in patch[0][1] and "status=eq.pending" in patch[0][1] and patch[0][3] == {"status": "approved"})
+    p.click("#sourcesBox summary")
+    p.fill('#sourceForm [name="label"]', "مصدر داخلي")
+    p.fill('#sourceForm [name="url"]', "https://server.internal/")
+    p.click("#sourceSave")
+    check("رفض رابط مصدر داخلي", not s.called("sources760", "add"))
+    check("جلسة المدير لا تُخزّن في المتصفح", p.evaluate("sessionStorage.length + localStorage.length") == 0)
+    p.evaluate("() => { const now = Date.now; Date.now = () => now() + 31 * 60000; document.dispatchEvent(new Event('visibilitychange')); }")
+    p.wait_for_timeout(600)
+    check("الخمول 30 دقيقة ينهي الجلسة على الخادم", s.called("logout?scope=local") and p.locator("#panel").is_hidden())
+    check("لا أخطاء في المتصفح (إدارة)", not s.errors, s.errors[:3])
+
+    s = Session(browser, url)
+    s.backend.fail["post_owners78"] = 404
+    s.login("/admin/")
+    s.page.click("#membersButton")
+    check("اللوحة تعمل قبل تنفيذ ملف SQL الأمني", s.page.locator("#ownersNotice").is_visible() and s.page.locator("#items article").count() == 8)
+
+
+def layout(browser, url, shots):
+    for width, height in ((320, 640), (390, 844), (820, 1100), (1280, 900)):
+        s = Session(browser, url, size=(width, height)).login()
+        wide = []
+        for name in SECTIONS:
+            s.section(name)
+            if s.page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                wide.append(name)
+            if shots:
+                s.page.wait_for_timeout(150)
+                s.page.screenshot(path=str(Path(shots, f"{width}-{name}.png")))
+        check(f"لا تمرير أفقي عند عرض {width}", not wide, wide)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--shots", help="مجلد لحفظ لقطات الشاشة")
+    options = parser.parse_args()
+    if options.shots:
+        Path(options.shots).mkdir(parents=True, exist_ok=True)
+    server, url = serve(ROOT)
+    static_checks()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        security(browser, url)
+        member(browser, url, options.shots)
+        admin(browser, url)
+        layout(browser, url, options.shots)
+        browser.close()
+    server.shutdown()
+    print(f"\n{sum(results)}/{len(results)} نجح")
+    sys.exit(0 if all(results) else 1)
+
+
+if __name__ == "__main__":
+    main()

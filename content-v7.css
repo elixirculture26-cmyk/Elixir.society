@@ -1,8 +1,0 @@
-.exhibit{overflow-wrap:anywhere;border-inline-start:4px solid #087f78}.exhibit a{color:#00685e;display:inline-block;margin:12px 0;font-weight:bold}.exhibit small{color:#48635e}.exhibit .caution{color:#794d12;background:#fff7e6;padding:10px;border-radius:12px;font-size:14px}
-#editorList .row,#externalContent .row{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}#editorList button,#externalContent button{margin:0;min-height:38px}#editorList summary,summary{cursor:pointer}#externalContent .card,#editorList .card{min-width:0}#editorList{margin-top:16px}
-.pub74{--tone:#006e65;border-inline-start-color:var(--tone);line-height:1.75}
-.pub74.shift{--tone:#654999}.pub74.investment{--tone:#945616}.pub74.science,.pub74.research{--tone:#185a90}.pub74.course,.pub74.news{--tone:#8b3860}
-.pub74 .pubHead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--tone);font-size:14px}
-.pubHead strong{background:var(--tone);color:white;border-radius:20px;padding:3px 12px}
-.pub74 h3{margin:12px 0 6px}.pub74 p{margin:6px 0 12px}.pubFact{display:grid;grid-template-columns:30% 1fr;gap:12px;border-top:1px solid #e1ecea;padding:8px 0}
-.pubFact b,.pubShare summary{color:var(--tone)}.pub74 small{display:block;margin-top:8px}.pubShare{border-top:1px solid #dfece9;padding-top:10px}.pubShare a{padding:7px 16px;background:#eaf6f3;border-radius:8px;margin:0}

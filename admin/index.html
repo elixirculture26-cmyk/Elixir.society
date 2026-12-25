@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#087f78">
+  <meta name="description" content="Elixir شبكة الصيادلة المهنية في سوريا: علاقات وفرص عمل وأبحاث ودورات">
+  <title>Elixir | إدارة المنشورات</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/elixir-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/elixir-180.png">
+  <link rel="manifest" href="../app.webmanifest">
+  <link rel="preload" href="../fonts/plex-arabic-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <script src="../config.js"></script>
+  <script type="module" src="../js/admin/main.js"></script>
+</head>
+<body>
+<div id="toast" popover="manual" role="status"></div>
+<main class="wrap">
+  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 7.8.0</small></span></div><a href="../">واجهة المستخدم</a></div>
+  <h1>إدارة المنشورات</h1>
+
+  <section id="account">
+    <form id="login">
+      <label for="mail">البريد الإلكتروني</label><input id="mail" type="email" dir="ltr" autocomplete="username" required>
+      <label for="pass">كلمة المرور</label><input id="pass" type="password" dir="ltr" autocomplete="current-password" required>
+      <div class="form-actions"><button>تسجيل الدخول</button></div>
+      <button type="button" class="link" id="forgot">نسيت كلمة المرور؟</button>
+    </form>
+    <div id="session" class="between" hidden><b id="identity" dir="ltr"></b><div class="row"><button type="button" class="alt" data-click="loadQueue">تحديث المنشورات</button><button type="button" class="quiet" data-click="logout">خروج</button></div></div>
+    <p id="feedback" role="status"></p>
+  </section>
+
+  <div id="panel" hidden>
+    <details class="card" id="supportBox" data-toggle="supportList">
+      <summary>رسائل الأعضاء واستفسارات الرفض<span id="supportCount" class="urgent-text"></span></summary>
+      <button type="button" class="alt mini" data-click="supportList">تحديث</button><div id="supportList"></div>
+    </details>
+
+    <details class="card" id="sourcesBox" data-toggle="loadSources">
+      <summary>مصادر الجمع الآلي · <span id="sourcesActive">إدارة المواقع</span></summary>
+      <p>تفحص مهمة التاسعة صباحاً بتوقيت دمشق المصادر المفعّلة فقط. أضف رابط موقع عام أو مسار قسم ينتهي بشرطة مائلة. يشمل الجمع الصفحات التابعة لهذا المسار بحسب إتاحتها. إيقاف المصدر أو حذفه يحافظ على المواد السابقة.</p>
+      <form id="sourceForm">
+        <label>اسم المصدر<input name="label" maxlength="100" minlength="2" required></label>
+        <label>الرابط العام<input name="url" type="url" dir="ltr" required placeholder="https://example.org/jobs/"></label>
+        <label class="check"><input type="checkbox" name="active" checked><span>مفعّل</span></label>
+        <div class="form-actions"><button id="sourceSave">إضافة مصدر</button><button type="button" class="alt" data-click="clearSource">إلغاء التعديل</button><button type="button" class="alt" data-click="loadSources">تحديث</button></div>
+      </form>
+      <p role="status" id="sourceStatus"></p><div id="sourceRows"></div>
+    </details>
+
+    <details class="card" id="chatCases" data-toggle="chatCases">
+      <summary>رقابة الرسائل والحظر · <span role="status" id="chatCasesCount">—</span></summary>
+      <p>يعرض سجل الحظر هوية الطرفين. يظهر نص الرسالة فقط إذا أبلغ عنها مستلمها. إنهاء المراجعة لا يرفع الحظر.</p>
+      <div class="between"><select aria-label="حالة المراجعة" id="chatCasesFilter" data-change="chatCases"><option value="open">بانتظار المراجعة</option><option value="done">تمت المراجعة</option></select><button type="button" class="alt mini" data-click="chatCases">تحديث</button></div>
+      <div id="chatCasesList"></div>
+    </details>
+
+    <section class="card"><div class="between"><h2>سعة قاعدة البيانات</h2><button type="button" class="alt mini" data-click="refreshCases">تحديث</button></div><div role="status" id="capacity">جارٍ القياس…</div></section>
+    <details class="card"><summary>بلاغات الإعلانات والمنشورات · <span id="reportsCount">—</span></summary><p>قبول البلاغ يسجل القرار. لسحب المحتوى استخدم الأرشفة في مركز المصادر أو السحب في طلبات النشر.</p><div id="reports"></div></details>
+    <details class="card"><summary>طلبات ملكية الإعلانات · <span id="claimsCount">—</span></summary><p>تحقّق من صلة الحساب بالمصدر قبل القبول. القرار لا يمنح حق التعديل أو الوصول للمتقدمين.</p><div id="claims"></div></details>
+
+    <details class="card" data-toggle="loadAudit"><summary>متابعة الوظائف والورديات</summary>
+      <p>بتوقيت دمشق · البحث يعرض كامل الفرصة وجميع المتقدمين عليها.</p>
+      <label>بحث<input id="auditSearch" type="search" placeholder="الصيدلية، المجموعة، المتقدم، الحالة…" data-input="paintAudit"></label>
+      <label>يوم بداية العمل<input id="auditDay" type="date" data-input="paintAudit"></label>
+      <button type="button" class="alt mini" data-click="loadAudit">تحديث السجل</button><p role="status" id="auditCount"></p><div id="auditList"></div>
+    </details>
+    <details class="card" data-toggle="loadDirectory"><summary>الأعضاء المسجلون</summary><label>بحث<input id="adminSearch" type="search" placeholder="بالاسم أو المسمّى أو المحافظة" data-input="drawDirectory"></label><div id="adminDirectory"></div></details>
+
+    <div class="switch" role="group" aria-label="مصدر المنشورات">
+      <button type="button" id="sourcesButton" aria-controls="sourcesPane" data-click="showPane" data-arg="sources">المصادر الخارجية<small id="sourceCount">…</small></button>
+      <button type="button" id="membersButton" aria-controls="membersPane" data-click="showPane" data-arg="members">منشورات الأعضاء<small id="memberCount">…</small></button>
+    </div>
+
+    <section id="sourcesPane"><h2>مختارات Elixir والإعلانات الخارجية</h2>
+      <label>بحث<input id="editorQuery" type="search" placeholder="بالمنطقة أو العنوان أو المصدر" data-input="contentQuery"></label>
+      <details><summary>تعليمات المراجعة واستيراد المسودات</summary><p>افتح الرابط وتأكد من حداثة الفرصة قبل الاعتماد. آخر يوم للعرض حد داخلي، وقد يغلق المصدر الإعلان قبله. أحِل المواد العلمية لمراجعة صيدلي قبل النشر.</p><label>استيراد مسودات JSON<input type="file" id="batchFile" accept=".json" data-change="contentImport"></label></details>
+      <div id="editorList"></div>
+    </section>
+
+    <section id="membersPane" hidden><h2>طلبات نشر الأعضاء</h2>
+      <dl class="facts totals"><div><dt>بانتظار المراجعة</dt><dd id="pending">0</dd></div><div><dt>منشور</dt><dd id="approved">0</dd></div><div><dt>مرفوض</dt><dd id="rejected">0</dd></div></dl>
+      <div class="pair">
+        <label>القسم<select id="sectionFilter" data-change="paintQueue"><option value="">كل الأقسام</option><option value="feed">الرئيسية</option><option value="groups">المجموعات</option><option value="jobs">الوظائف والورديات</option><option value="orgs">المؤسسات</option><option value="research">الأبحاث</option><option value="courses">الدورات والفعاليات</option><option value="ads">الإعلانات</option></select></label>
+        <label>الحالة<select id="statusFilter" data-change="paintQueue"><option value="">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="approved">منشور</option><option value="rejected">مرفوض</option></select></label>
+        <label>بحث<input id="queueSearch" type="search" placeholder="الكاتب، المجموعة، النص…" data-input="paintQueue"></label>
+      </div>
+      <p id="ownersNotice" class="notice warning" hidden>لعرض الحساب الحقيقي صاحب كل منشور، نفّذ ملف Elixir-Security-78.sql في Supabase.</p>
+      <p><b id="found" role="status"></b></p><p class="muted">تظهر الطلبات المعلّقة أولاً. الأعداد أعلاه تشمل جميع الأقسام.</p>
+      <div id="items"></div>
+    </section>
+  </div>
+</main>
+<dialog id="modal" class="sheet"><div id="modalContent"></div></dialog>
+</body>
+</html>

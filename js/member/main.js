@@ -1,0 +1,76 @@
+import { configureHost } from '../core/host.js';
+import { base } from '../core/config.js';
+import { byId } from '../core/dom.js';
+import { closeModal, setupModal } from '../core/overlay.js';
+import { content } from '../shared/content.js';
+import { resetDirectory } from '../shared/directory.js';
+import { setupRecovery } from '../shared/recovery.js';
+import { supportDesk } from '../shared/support.js';
+import { startAuth } from './auth.js';
+import { chat, setupChat } from './chat.js';
+import { jobView, resetJobs, setupJobs, syncJobs } from './jobs.js';
+import { message } from './messages.js';
+import { setupNotices, showNotices } from './notices.js';
+import { feedAcceptsExternal, resetPosts } from './posts.js';
+import { loadPicture, readProfile, resetPicture, welcome } from './profile.js';
+import { api, onEnter, onLeave } from './session.js';
+import { go, openSharedItem, render, setupShell } from './shell.js';
+import { loadLocal, store } from './store.js';
+import './resume.js';
+
+configureHost({
+  admin: false,
+  api,
+  signedIn: () => !!store.member,
+  section: () => store.tab,
+  savedJobs: () => store.tab === 'jobs' && jobView === 'saved',
+  feedAccepts: feedAcceptsExternal,
+  onUnread: chat.drawUnread,
+});
+
+function resetFeatures() {
+  chat.reset();
+  content.reset();
+  resetJobs();
+  resetPosts();
+  resetDirectory();
+  resetPicture();
+}
+
+onEnter((user, notice) => {
+  resetFeatures();
+  loadLocal('elixir_v2:' + base + ':' + user.id);
+  readProfile(user);
+  byId('login').hidden = byId('intro').hidden = true;
+  byId('search').value = '';
+  welcome();
+  message(notice);
+  loadPicture();
+  supportDesk.start();
+  chat.refresh();
+  if (!openSharedItem()) go('feed');
+  syncJobs();
+  showNotices();
+});
+
+onLeave(notice => {
+  resetFeatures();
+  loadLocal();
+  byId('login').hidden = byId('intro').hidden = false;
+  byId('identity').textContent = '';
+  byId('mail').value = byId('pass').value = byId('displayName').value = byId('search').value = '';
+  byId('archiveNotice').hidden = true;
+  closeModal({ force: true });
+  message(notice);
+  go('feed');
+});
+
+setupModal();
+setupShell();
+setupChat();
+setupJobs();
+setupNotices();
+loadLocal();
+render();
+setupRecovery();
+startAuth();
