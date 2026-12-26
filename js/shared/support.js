@@ -31,15 +31,21 @@ function reset() {
   if (byId('supportCount')) byId('supportCount').textContent = '';
 }
 
+function showCount(value) {
+  unread = value;
+  host.onUnread();
+  if (byId('supportCount')) byId('supportCount').textContent = unreadLabel();
+}
+
+/** العضو يأخذ العدد من النبضة المشتركة، والإدارة تطلبه وحده. */
 async function count() {
+  if (host.refreshCounts) return host.refreshCounts();
   if (document.hidden || !host.signedIn()) return;
   const current = ++countSerial;
   try {
     const value = await support('count');
     if (current !== countSerial) return;
-    unread = Number(value) || 0;
-    host.onUnread();
-    if (byId('supportCount')) byId('supportCount').textContent = unreadLabel();
+    showCount(Number(value) || 0);
   } catch {
     if (current === countSerial && byId('supportCount')) byId('supportCount').textContent = ' · تعذّر تحديث العدد';
   }
@@ -47,11 +53,11 @@ async function count() {
 
 function start() {
   reset();
-  count();
+  if (host.admin) count();
   timer = setInterval(() => {
-    count();
+    if (host.admin) count();
     if (!document.hidden && !dialog && byId('supportBox')?.open) list(offset);
-  }, 20000);
+  }, 60000);
 }
 
 async function list(skip = 0) {
@@ -225,4 +231,4 @@ actions('click', {
 });
 actions('toggle', { supportList: ({ node }) => node.open && list() });
 
-export const supportDesk = { start, reset };
+export const supportDesk = { start, reset, showCount };

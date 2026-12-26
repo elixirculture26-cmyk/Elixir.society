@@ -4,6 +4,7 @@ import { actions } from '../core/actions.js';
 import { rpc as call } from '../core/host.js';
 import { members } from '../shared/directory.js';
 import { supportDesk, unread as supportUnread, unreadLabel } from '../shared/support.js';
+import { pulse } from './pulse.js';
 import { store } from './store.js';
 import { go, setUnread } from './shell.js';
 
@@ -14,6 +15,7 @@ let peer = '';
 let peerName = '';
 let inbox = [];
 let inboxLoaded = false;
+let unread = 0;
 let history = [];
 let hasOlder = false;
 let generation = 0;
@@ -38,13 +40,22 @@ function reset() {
   inbox = [];
   history = [];
   hasOlder = inboxLoaded = false;
+  unread = 0;
   drafts.clear();
   sending.clear();
   pending.clear();
   drawUnread();
 }
 
-const drawUnread = () => setUnread(supportUnread + inbox.reduce((sum, row) => sum + Number(row.unread), 0));
+const drawUnread = () => setUnread(supportUnread + unread);
+
+/** عدد جديد من النبضة. يحدّث قائمة المحادثات إذا كانت معروضة. */
+function showCount(value) {
+  const changed = value !== unread;
+  unread = value;
+  drawUnread();
+  if (changed && store.tab === 'messages' && !peer) refresh();
+}
 
 function start(id) {
   const person = members.find(m => m.contact === id) || inbox.find(row => row.peer === id);
@@ -119,15 +130,16 @@ async function refresh(past = false) {
   const id = peer;
   const log = byId('chatLog');
   const live = () => current === serial && store.member && store.tab === 'messages' && id === peer;
+  if (!live()) return;
   try {
-    const rows = await rpc('inbox');
-    if (current !== serial || !store.member) return;
-    if (!Array.isArray(rows)) throw new Error('inbox');
-    inbox = rows;
-    inboxLoaded = true;
-    drawUnread();
-    if (!live()) return;
     if (!id) {
+      const rows = await rpc('inbox');
+      if (!live()) return;
+      if (!Array.isArray(rows)) throw new Error('inbox');
+      inbox = rows;
+      inboxLoaded = true;
+      unread = rows.reduce((sum, row) => sum + Number(row.unread), 0);
+      drawUnread();
       byId('chatInbox').innerHTML = inboxHTML();
       byId('chatError').textContent = '';
       return;
@@ -143,9 +155,7 @@ async function refresh(past = false) {
       await rpc('read', { peer: id, through: history.at(-1).id });
       if (current !== serial) return;
       for (const row of history) if (!row.mine) row.seen = true;
-      const row = inbox.find(item => item.peer === id);
-      if (row) row.unread = 0;
-      drawUnread();
+      pulse();
     }
   } catch {
     if (current === serial && byId('chatError')) byId('chatError').textContent = 'تعذّر تحديث المحادثات. تحقق من الاتصال ثم أعد المحاولة.';
@@ -236,11 +246,13 @@ const back = () => openPeer('', '');
 
 export const chat = {
   page: () => (peer ? threadPage() : listPage()),
-  reset, refresh, back, drawUnread,
+  reset, refresh, back, drawUnread, showCount,
+  search: () => byId('chatInbox') && (byId('chatInbox').innerHTML = inboxHTML()),
 };
 
 export function setupChat() {
-  setInterval(() => refresh(), 15000);
+  // محادثة مفتوحة فقط. ما عداها يصل عبر النبضة المشتركة.
+  setInterval(() => peer && store.tab === 'messages' && refresh(), 15000);
   document.addEventListener('visibilitychange', () => refresh());
 }
 

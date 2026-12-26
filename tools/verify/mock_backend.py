@@ -2,7 +2,9 @@
 import functools
 import http.server
 import json
+import re
 import threading
+import urllib.parse
 from pathlib import Path
 
 ME, PEER, ADMIN = (c * 8 + "-1111-4111-8111-" + c * 12 for c in "abc")
@@ -18,7 +20,7 @@ class Backend:
     """يرد على طلبات الواجهة ويسجلها. hostile=True يملأ كل نص بحمولة حقن."""
 
     def __init__(self, hostile=False):
-        self.hostile, self.calls, self.fail, self.used = hostile, [], {}, set()
+        self.hostile, self.calls, self.fail, self.used, self.extra = hostile, [], {}, set(), 0
 
     def t(self, text):
         return XSS if self.hostile else text
@@ -57,6 +59,29 @@ class Backend:
         ]
         return [{"id": uid(i), "author": self.t(a), "body": self.t(b), "status": s, "created_at": NOW, "route_code": r} for i, (r, s, a, b) in enumerate(rows)]
 
+    def people(self):
+        t = self.t
+        rows = [{"display_name": t("رنا الخطيب"), "profession": t("صيدلانية سريرية"), "city": t("دمشق"), "is_me": True, "hidden": False, "contact": None, "pictured": False},
+                {"display_name": t("ليث حمدان"), "profession": t("صيدلي صناعي"), "city": t("حلب"), "is_me": False, "hidden": False, "contact": PEER, "pictured": True}]
+        return rows + [{"display_name": t(f"عضو رقم {n}"), "profession": "صيدلي", "city": "حمص", "is_me": False, "hidden": False, "contact": uid(500 + n), "pictured": n % 2 == 0} for n in range(self.extra)]
+
+    def select_posts(self, path):
+        """ينفّذ شروط PostgREST التي تستخدمها الواجهة، ويرفض ما عداها."""
+        query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(path).query))
+        rows = self.posts() + [{"id": uid(1000 + n), "author": self.t("ليث حمدان"), "body": self.t(f"منشور قديم رقم {n}"), "status": "approved", "created_at": NOW, "route_code": "general"} for n in range(self.extra)]
+        if "id" in query:
+            wanted = query["id"].removeprefix("in.(").removesuffix(")").split(",")
+            rows = [r for r in rows if r["id"] in wanted]
+        rule = query.get("and", "")
+        if rule:
+            full = re.fullmatch(r'\((?:route_code\.in\.\(([\w,]+)\))?,?(?:or\(status\.eq\.approved,route_code\.in\.\(([\w,]+)\)\))?,?(?:or\(author\.ilike\."%([^"%]+)%",body\.ilike\."%\3%"(?:,route_code\.in\.\(([\w,]+)\))?\))?\)', rule)
+            assert full, "شرط غير متوقع: " + rule
+            kinds, feed, term, labels = full.groups()
+            rows = [r for r in rows if (not kinds or r["route_code"] in kinds.split(",")) and (not feed or r["status"] == "approved" or r["route_code"] in feed.split(","))
+                    and (not term or self.hostile or term in r["author"] or term in r["body"] or (labels and r["route_code"] in labels.split(",")))]
+        start = int(query.get("offset", 0))
+        return rows[start:start + int(query.get("limit", 1000))]
+
     def items(self):
         rows = [
             ("job", "صيدلي لمستودع أدوية", "دمشق", "المدينة: دمشق\nالدوام: كامل\nيطلب المعلن خبرة سنتين في إدارة المستودعات."),
@@ -73,11 +98,14 @@ class Backend:
 
     def rpc(self, name, op, body):
         t = self.t
-        if name.startswith("elixir_members_v3"):
-            if "offset=0" not in body["_path"]:
-                return []
-            return [{"display_name": t("رنا الخطيب"), "profession": t("صيدلانية سريرية"), "city": t("دمشق"), "is_me": True, "hidden": False, "contact": ME, "photo": ""},
-                    {"display_name": t("ليث حمدان"), "profession": t("صيدلي صناعي"), "city": t("حلب"), "is_me": False, "hidden": False, "contact": PEER, "photo": t("")}]
+        if name == "elixir_pulse83":
+            return {"chat": 2, "support": 1, "jobs": 1}
+        if name == "elixir_photos83":
+            return {i: t("/9j/AAAA") for i in body["ids"]}
+        if name == "elixir_directory83":
+            q, people = body["q"].strip(), self.people()
+            found = [p for p in people if self.hostile or q in f"{p['display_name']} {p['profession']} {p['city']}"]
+            return {"total": len(found), "rows": found[body["skip"]:body["skip"] + 20]}
         if name == "elixir_chat757":
             return {"inbox": [{"peer": PEER, "name": t("ليث حمدان"), "preview": t("هل الوردية ما زالت متاحة؟"), "unread": 2, "sent": NOW}],
                     "thread": {"rows": [{"id": 1, "mine": True, "body": t("مرحباً دكتور ليث"), "sent": NOW, "seen": True}, {"id": 2, "mine": False, "body": t("هل الوردية ما زالت متاحة؟"), "sent": NOW, "seen": False}], "allowed": True, "blocked": False},
@@ -93,6 +121,8 @@ class Backend:
                                  {"id": uid(201), "job": uid(2), "title": t("وردية مسائية"), "place": t("صيدلية الياسمين"), "name": t("سارة العلي"), "note": "", "stage": "accepted", "incoming": False, "open": True, "unread": False, "date": NOW, "decided": NOW, "phone": "+963912345678"}],
                     "saved": [uid(2)], "mine": [uid(3)], "active": [uid(2), uid(3)], "slots": [{"job": uid(2), "starts": START, "ends": END, "state": "held"}]}
         if name == "elixir_content_v7":
+            if body.get("args", {}).get("lean") and op in ("save", "unsave"):
+                return {"items": None, "flags": ["save"] if op == "save" else []}
             return {"items": self.items(), "inserted": 1 if op == "import" else 0, "runs": [{"feed": t("jobs"), "result": t("ok"), "ran_at": NOW, "added": 3, "skipped": 1}]}
         if name == "elixir_support764":
             return {"count": 1, "mine": [uid(7)], "list": [{"post": uid(7), "owner": ME, "title": t("إعلان مهني"), "name": t("رنا الخطيب"), "preview": t("ما سبب الرفض؟"), "unread": 1, "sent": NOW}],
@@ -145,7 +175,7 @@ class Backend:
         if "/rest/v1/elixir_posts" in path:
             if req.method == "POST":
                 return reply([{"id": uid(60), "author": "رنا الخطيب", "body": body["body"], "route_code": body["route_code"], "status": "pending", "created_at": NOW}])
-            return reply([{"id": uid(6)}] if req.method == "PATCH" else self.posts())
+            return reply([{"id": uid(6)}] if req.method == "PATCH" else self.select_posts(path))
         name = path.split("/rpc/")[1].split("?")[0]
         return reply(self.rpc(name, body.get("op"), {**body, "_path": path}))
 

@@ -3,14 +3,14 @@ import { avatar } from '../core/avatar.js';
 import { notify } from '../core/overlay.js';
 import { actions } from '../core/actions.js';
 import { sections } from '../shared/routes.js';
-import { directoryHTML, loadDirectory } from '../shared/directory.js';
+import { directoryHTML, loadDirectory, searchDirectory } from '../shared/directory.js';
 import { content } from '../shared/content.js';
 import { store, resetLocal } from './store.js';
 import { icon } from './icons.js';
 import { picture } from './profile.js';
 import { chat } from './chat.js';
-import { memberFeed, paintPosts, reloadPosts } from './posts.js';
-import { jobAlertCount, sentCount, syncJobs } from './jobs.js';
+import { memberFeed, paintPosts, reloadPosts, searchPosts } from './posts.js';
+import { jobAlertCount, redrawJobs, sentCount, syncJobs } from './jobs.js';
 
 const names = {
   feed: 'الرئيسية', saved: 'محفوظاتي', discover: 'مختارات Elixir', invest: 'الاستثمار', library: 'المكتبة العلمية',
@@ -129,11 +129,23 @@ export function go(tab) {
   if (tab === 'jobs' || tab === 'saved') syncJobs();
 }
 
-export function refreshCommunity() {
+/** يحدّث القسم المعروض. دون force لا يُطلب إلا ما مضى على جلبه وقت. */
+export function refreshCommunity({ force = false } = {}) {
   if (!store.member) return;
-  if (byId('externalContent')) content.load();
-  if (store.tab === 'saved') syncJobs();
-  if (showsPosts(store.tab)) reloadPosts();
+  if (byId('externalContent')) content.refresh(force);
+  if (store.tab === 'saved' || store.tab === 'jobs') syncJobs({ force });
+  if (showsPosts(store.tab)) reloadPosts({ force });
+}
+
+/** البحث: المنشورات والأعضاء في الخادم، وبقية المحتوى على الجهاز. */
+function search() {
+  const { tab, member } = store;
+  if (!member) return;
+  if (tab === 'messages') return chat.search();
+  if (tab === 'people') return searchDirectory();
+  if (byId('externalContent')) content.repaint();
+  if (byId('jobPanel')) redrawJobs();
+  if (byId('items')) searchPosts();
 }
 
 function openSection({ node, arg }) {
@@ -206,7 +218,7 @@ export function openSharedItem() {
 
 actions('click', {
   section: openSection,
-  refreshCommunity,
+  refreshCommunity: () => refreshCommunity({ force: true }),
   openLogin: () => byId('mail').focus(),
   openPolicy: () => {
     byId('policy').open = true;
@@ -224,4 +236,4 @@ actions('click', {
     notify('أُعيد ضبط البيانات المحلية.');
   },
 });
-actions('input', { search: render });
+actions('input', { search });

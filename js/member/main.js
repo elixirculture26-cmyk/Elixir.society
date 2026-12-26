@@ -8,11 +8,12 @@ import { setupRecovery } from '../shared/recovery.js';
 import { supportDesk } from '../shared/support.js';
 import { startAuth } from './auth.js';
 import { chat, setupChat } from './chat.js';
-import { jobView, resetJobs, setupJobs, syncJobs } from './jobs.js';
+import { jobView, noticeJobs, resetJobs, syncJobs } from './jobs.js';
 import { message } from './messages.js';
 import { setupNotices, showNotices } from './notices.js';
 import { feedAcceptsExternal, resetPosts } from './posts.js';
-import { loadPicture, readProfile, resetPicture, welcome } from './profile.js';
+import { loadPicture, picture, readProfile, resetPicture, welcome } from './profile.js';
+import { onPulse, pulse, setupPulse, startPulse } from './pulse.js';
 import { api, onEnter, onLeave } from './session.js';
 import { go, openSharedItem, render, setupShell } from './shell.js';
 import { loadLocal, store } from './store.js';
@@ -26,6 +27,8 @@ configureHost({
   savedJobs: () => store.tab === 'jobs' && jobView === 'saved',
   feedAccepts: feedAcceptsExternal,
   onUnread: chat.drawUnread,
+  ownPicture: () => picture,
+  refreshCounts: pulse,
 });
 
 function resetFeatures() {
@@ -47,7 +50,7 @@ onEnter((user, notice) => {
   message(notice);
   loadPicture();
   supportDesk.start();
-  chat.refresh();
+  startPulse();
   if (!openSharedItem()) go('feed');
   syncJobs();
   showNotices();
@@ -68,7 +71,12 @@ onLeave(notice => {
 setupModal();
 setupShell();
 setupChat();
-setupJobs();
+setupPulse();
+onPulse(counts => {
+  supportDesk.showCount(Number(counts.support) || 0);
+  chat.showCount(Number(counts.chat) || 0);
+  noticeJobs(Number(counts.jobs) || 0);
+});
 setupNotices();
 loadLocal();
 render();

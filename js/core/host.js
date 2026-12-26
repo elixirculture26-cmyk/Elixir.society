@@ -12,6 +12,10 @@ export const host = {
   section: () => 'admin',
   onUnread: () => {},
   onExpired: () => {},
+  /** صورة العضو نفسه، إن كانت الصفحة تعرفها. */
+  ownPicture: null,
+  /** تحديث العدّادات بطلب مشترك بدلاً من طلب لكل وحدة. */
+  refreshCounts: null,
 };
 
 export const configureHost = implementation => Object.assign(host, implementation);

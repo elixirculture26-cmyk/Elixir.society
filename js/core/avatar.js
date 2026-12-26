@@ -18,7 +18,7 @@ export async function preparePicture(file) {
     const { naturalWidth: width, naturalHeight: height } = image;
     const side = Math.min(width, height);
     if (!side) throw new Error('empty');
-    for (const [size, quality] of [[256, 0.85], [224, 0.75], [192, 0.68], [160, 0.55]]) {
+    for (const [size, quality] of [[168, 0.82], [160, 0.7], [128, 0.6]]) {
       canvas.width = canvas.height = Math.min(size, side);
       context.fillStyle = 'white';
       context.fillRect(0, 0, size, size);

@@ -3,7 +3,7 @@ import { actions } from '../core/actions.js';
 import { routeOf } from '../shared/routes.js';
 import { clockOf, dayOf, period, stampOf, weekdayOf } from '../shared/time.js';
 import { store } from './store.js';
-import { formFor, posts } from './posts.js';
+import { findPost, formFor, needPosts } from './posts.js';
 import { jobButtons, jobIssue, jobState, searchText } from './jobs.js';
 import { render } from './shell.js';
 
@@ -49,11 +49,11 @@ export function drawAgenda() {
   if (!jobState) return jobIssue ? '' : '<p>جارٍ تحميل المفكرة…</p>';
   const mine = mode === 'mine';
   const query = searchText();
-  const rows = (jobState.slots || [])
-    .filter(slot => (mine ? isMine(slot) : isOpen(slot)))
-    .map(slot => ({ slot, post: posts.find(post => post.id === slot.job && post.status === 'approved') }))
-    .filter(({ post }) => post && (!query || [post.body, post.author, routeOf(post.route_code).text].join(' ').toLowerCase().includes(query)));
   const days = Array.from({ length: 7 }, (_, i) => dayAt(i));
+  const slots = (jobState.slots || []).filter(slot => (mine ? isMine(slot) : isOpen(slot)) && days.some(day => inDay(slot, day)));
+  needPosts(slots.map(slot => slot.job));
+  const rows = slots.map(slot => ({ slot, post: findPost(slot.job) }))
+    .filter(({ post }) => post?.status === 'approved' && (!query || [post.body, post.author, routeOf(post.route_code).text].join(' ').toLowerCase().includes(query)));
   const shown = rows.filter(({ slot }) => days.some(day => (!chosenDay || chosenDay === day) && inDay(slot, day)));
   const control = (label, action, arg, active) => button(label, action, { arg, cls: 'mini' + (active ? '' : ' alt'), attrs: active === undefined ? '' : `aria-pressed="${!!active}"` });
   const week = days.map(day => control(`<span>${weekdayOf(day)}</span><bdi>${day.slice(5)}</bdi><b>${rows.filter(({ slot }) => inDay(slot, day)).length}</b>`, 'agendaDay', day, day === chosenDay)).join('');

@@ -36,6 +36,10 @@ let waiting = false;
 let kind = '';
 let view = 'all';
 let focused = '';
+let loadedAt = 0;
+const freshFor = 300000;
+const pageSize = 20;
+let limit = pageSize;
 
 const query = () => byId(host.admin ? 'editorQuery' : 'search').value.trim().toLowerCase();
 const matchesQuery = (row, text) => [row.title, row.summary, row.area, row.url].join(' ').toLowerCase().includes(text);
@@ -52,6 +56,8 @@ function reset() {
   runs = message = kind = focused = '';
   view = 'all';
   waiting = false;
+  loadedAt = 0;
+  limit = pageSize;
   if (host.admin) {
     byId('editorList').innerHTML = '';
     byId('editorQuery').value = '';
@@ -73,7 +79,13 @@ async function run(op, args = {}) {
   try {
     const data = await rpc('elixir_content_v7', op, args);
     if (current !== serial) return null;
+    if (data?.items === null && Array.isArray(data.flags)) {
+      rows = rows.map(row => (row.id === args.id ? { ...row, flags: data.flags } : row));
+      message = doneMessages[op] ?? 'تم التحديث.';
+      return 0;
+    }
     if (!Array.isArray(data?.items)) throw new Error('items');
+    loadedAt = Date.now();
     const inDamascus = row => Number(/دمشق/.test(row.area));
     rows = data.items.sort((a, b) => inDamascus(b) - inDamascus(a));
     if (host.admin) runs = (data.runs || []).map(runLine).join('<br>') || 'لم يصل أي جمع تلقائي بعد. تحقق من صفحة Actions في GitHub.';
@@ -93,6 +105,9 @@ async function run(op, args = {}) {
 }
 
 const load = () => run(host.admin ? 'review' : 'list');
+/** أول المواد فقط، مع زر لعرض بقيتها. */
+const cards = items => items.slice(0, limit).map(card).join('') + (items.length > limit ? button(`عرض المزيد · بقي ${items.length - limit}`, 'content', { arg: 'more', cls: 'alt wide' }) : '');
+
 const control = (action, label, arg = '', selected = false) =>
   button(esc(label), 'content', { arg: action, extra: arg, cls: 'mini' + (selected ? '' : ' alt'), attrs: (waiting ? 'disabled ' : '') + (action === 'view' || action === 'kind' ? `aria-pressed="${selected}"` : '') });
 
@@ -172,7 +187,7 @@ export function page() {
   }
   if (section === 'feed') {
     const found = visible.filter(row => host.feedAccepts(row.kind) && matchesQuery(row, text));
-    return status + (found.length ? `<h2>مختارات Elixir · ${found.length}</h2>` + found.map(card).join('') : '');
+    return status + (found.length ? `<h2>مختارات Elixir · ${found.length}</h2>` + cards(found) : '');
   }
 
   const savedJobs = host.savedJobs?.() ?? false;
@@ -181,7 +196,7 @@ export function page() {
   const inView = (row, name) => name === 'all' || (host.admin ? row.stage === name : isSaved(row));
   const items = valid.filter(row => inView(row, view) && (savedJobs || !kind || row.kind === kind) && matchesQuery(row, text));
 
-  if (savedJobs) return '<h2>محفوظات المصادر الخارجية</h2>' + status + items.map(card).join('');
+  if (savedJobs) return '<h2>محفوظات المصادر الخارجية</h2>' + status + cards(items);
   if (host.admin) {
     const rank = { pending: 0, published: 1, expired: 2, archived: 3 };
     items.sort((a, b) => rank[a.stage] - rank[b.stage]);
@@ -195,7 +210,7 @@ export function page() {
   return (host.admin ? `<details class="card"><summary>آخر جمع آلي بتوقيت دمشق</summary><p>${runs}</p></details>` : '') +
     `<section class="section-head"><div class="between"><h2>${host.admin ? `المعروض ${items.length} من ${valid.length}` : `مختارات Elixir · ${items.length}`}</h2>${control('refresh', 'تحديث')}</div>
     <div class="row filters">${viewButtons}</div>${kindButtons ? `<div class="row filters">${kindButtons}</div>` : ''}${status}</section>` +
-    (items.map(card).join('') || (waiting || message ? '' : '<section class="card empty">لا توجد مواد مطابقة حالياً.</section>'));
+    (cards(items) || (waiting || message ? '' : '<section class="card empty">لا توجد مواد مطابقة حالياً.</section>'));
 }
 
 /** يفحص التعديل قبل إرساله، فيبقى النص في مكانه إذا احتاج إلى تصحيح. */
@@ -214,7 +229,12 @@ function act({ arg: op, extra: value }) {
     focused = '';
     return repaint();
   }
+  if (op === 'more') {
+    limit += pageSize;
+    return repaint();
+  }
   if (op === 'view' || op === 'kind') {
+    limit = pageSize;
     if (host.admin && !waiting && !message.startsWith(failed)) message = '';
     if (op === 'kind') kind = value;
     else {
@@ -231,7 +251,7 @@ function act({ arg: op, extra: value }) {
   if (op === 'claim' || op === 'report') return showReportForm(op, 'item', value);
   if (op === 'edit') return saveEdit(row);
   if (confirmations[op] && !confirm(confirmations[op])) return;
-  return run(op, { id: value, version: row.version });
+  return run(op, { id: value, version: row.version, lean: true });
 }
 
 async function importFile({ node }) {
@@ -251,16 +271,22 @@ async function importFile({ node }) {
   }
 }
 
+/** يجلب المواد إذا مضت مدة على آخر جلب، أو دائماً مع force. */
+function refresh(force = false) {
+  if (force || Date.now() - loadedAt > freshFor) return load();
+}
+
 function route(section) {
   if (section !== 'discover') focused = '';
   kind = '';
   view = 'all';
+  limit = pageSize;
   repaint();
-  return load();
+  return refresh();
 }
 
 actions('click', { content: act });
 actions('input', { contentQuery: repaint });
 actions('change', { contentImport: importFile });
 
-export const content = { page, load, reset, route, importBatch: batch => run('import', { batch }), focus: id => { focused = id; } };
+export const content = { page, load, refresh, repaint, reset, route, importBatch: batch => run('import', { batch }), focus: id => { focused = id; } };

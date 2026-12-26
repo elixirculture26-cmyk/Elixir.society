@@ -1,15 +1,19 @@
 import { add, byId } from '../core/dom.js';
 import { store } from './store.js';
-import { api } from './session.js';
+import { api, onLeave } from './session.js';
 
 let serial = 0;
+let shownAt = 0;
+const every = 3600000;
 
 /** تنبيه بالمواد المنتهية التي سيُحذف أصلها قريباً. */
 export async function showNotices() {
   const box = byId('archiveNotice');
+  if (store.member && (document.hidden || Date.now() - shownAt < every)) return;
   const current = ++serial;
   box.hidden = true;
-  if (!store.member || document.hidden) return;
+  if (!store.member) return;
+  shownAt = Date.now();
   try {
     const rows = await api('/rest/v1/rpc/elixir_notices75', 'POST', {});
     if (current !== serial || !rows.length) return;
@@ -25,5 +29,6 @@ export async function showNotices() {
 
 export function setupNotices() {
   document.addEventListener('visibilitychange', showNotices);
-  setInterval(showNotices, 3600000);
+  setInterval(showNotices, every);
+  onLeave(() => { shownAt = 0; });
 }

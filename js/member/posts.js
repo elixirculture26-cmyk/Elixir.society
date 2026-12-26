@@ -1,7 +1,7 @@
 import { byId, button, chip, dateTime, esc, isId } from '../core/dom.js';
 import { notify } from '../core/overlay.js';
 import { actions } from '../core/actions.js';
-import { fetchAllPosts, postStatus, routeOf, sections } from '../shared/routes.js';
+import { postStatus, routeOf, sections } from '../shared/routes.js';
 import { parsePhone } from '../shared/phone.js';
 import { period } from '../shared/time.js';
 import { content } from '../shared/content.js';
@@ -24,8 +24,18 @@ const extraFields = {
 const withExternal = ['feed', 'jobs', 'research', 'courses', 'orgs'];
 const personalJobViews = ['agenda', 'alerts', 'sent', 'inbox'];
 const columns = 'id,author,body,status,created_at,route_code';
+const pageSize = 30;
+const idBatch = 50;
+const freshFor = 60000;
+const typingPause = 350;
 
-export let posts = [];
+/** كل منشور وصل في هذه الجلسة، حسب معرّفه. */
+const known = new Map();
+/** معرّفات طُلبت مباشرة، فلا يُعاد طلب ما لم يعد متاحاً. */
+const asked = new Set();
+/** قائمة لكل قسم وتصفية وبحث: { ids, more, at }. */
+const lists = new Map();
+let typing;
 let forms = {};
 let filters = {};
 let problem = '';
@@ -34,22 +44,27 @@ let revision = 0;
 
 export function resetPosts() {
   revision++;
-  posts = [];
+  clearTimeout(typing);
+  forgetPosts();
   forms = {};
   filters = {};
   problem = '';
   sending = false;
 }
 
+function forgetPosts() {
+  known.clear();
+  asked.clear();
+  lists.clear();
+}
+
+export const findPost = id => known.get(id);
+
 /** مسودة نموذج النشر لكل قسم، تبقى محفوظة أثناء التنقل. */
 export const formFor = section => (forms[section] ??= { route_code: Object.keys(sections[section][1])[0], body: '', fields: [], phone: '', slots: [], info: '', open: false });
 export const clearFilter = section => { filters[section] = 'all'; };
 
 const filterOf = section => filters[section] || 'all';
-const inFeed = (filter, code) => {
-  const { key } = routeOf(code);
-  return filter === 'all' || filter === code || (filter === 'science' && key === 'research') || (filter === 'general' && key === 'orgs');
-};
 /** هل تظهر مادة خارجية من هذا النوع ضمن تصفية الصفحة الرئيسية الحالية؟ */
 export const feedAcceptsExternal = kind => {
   const filter = filterOf('feed');
@@ -93,12 +108,45 @@ export function memberFeed() {
     <h2>${tab === 'feed' ? 'آخر المنشورات' : 'منشورات الأعضاء · ' + name}</h2><div class="row filters">${filterButtons}</div><div id="items"></div>${withExternal.includes(tab) ? external : ''}`;
 }
 
-function visiblePosts() {
+const searchTerm = () => byId('search').value.trim().toLowerCase();
+/** أقسام المحفوظات والمفكرة تعرض منشورات بمعرّفاتها، وبقية الأقسام قوائم على دفعات. */
+const showsSaved = () => store.tab === 'saved' || (store.tab === 'jobs' && jobView === 'saved');
+const showsList = () => Object.hasOwn(sections, store.tab) && !(store.tab === 'jobs' && jobView !== 'browse');
+const listKey = () => [store.tab, filterOf(store.tab), searchTerm()].join('|');
+
+/** أنواع المنشورات المطلوبة للتصفية الحالية، أو قائمة فارغة لكل الأنواع. */
+function wantedKinds() {
   const { tab } = store;
-  const saved = post => post.status === 'approved' && jobState?.saved.includes(post.id);
-  if (tab === 'saved') return posts.filter(post => saved(post) && routeOf(post.route_code).key === 'jobs');
-  if (tab === 'feed') return posts.filter(post => (post.status === 'approved' || routeOf(post.route_code).key === 'feed') && inFeed(filterOf('feed'), post.route_code));
-  return posts.filter(post => routeOf(post.route_code).key === tab && (tab !== 'jobs' || jobView !== 'saved' || saved(post)) && (filterOf(tab) === 'all' || filterOf(tab) === post.route_code));
+  const filter = filterOf(tab);
+  const kindsOf = key => Object.keys(sections[key][1]);
+  if (tab !== 'feed') return filter === 'all' ? kindsOf(tab) : [filter];
+  if (filter === 'science') return ['science', ...kindsOf('research')];
+  if (filter === 'general') return ['general', ...kindsOf('orgs')];
+  return filter === 'all' ? [] : [filter];
+}
+
+/** شروط الطلب بصيغة PostgREST. */
+function listQuery() {
+  const kinds = wantedKinds();
+  const conditions = [];
+  if (kinds.length) conditions.push(`route_code.in.(${kinds})`);
+  if (store.tab === 'feed') conditions.push(`or(status.eq.approved,route_code.in.(${Object.keys(sections.feed[1])}))`);
+  // الرموز الخاصة بصيغة البحث تتحول إلى مسافات، فلا يستطيع النص تغيير الشرط.
+  const term = searchTerm().replace(/["\\*%_(),]/g, ' ').trim().slice(0, 60);
+  if (term) {
+    const labelled = Object.values(sections).flatMap(([, names]) => Object.keys(names)).filter(code => routeOf(code).text.includes(term));
+    conditions.push(`or(author.ilike."%${term}%",body.ilike."%${term}%"${labelled.length ? `,route_code.in.(${labelled})` : ''})`);
+  }
+  return conditions.length ? '&and=' + encodeURIComponent(`(${conditions})`) : '';
+}
+
+function savedPosts() {
+  const ids = jobState?.saved || [];
+  needPosts(ids);
+  const term = searchTerm();
+  return ids.map(findPost)
+    .filter(post => post?.status === 'approved' && (!term || [post.author, post.body, routeOf(post.route_code).text].join(' ').toLowerCase().includes(term)))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 function postCard(post) {
@@ -120,6 +168,7 @@ function postCard(post) {
 
 function emptyText() {
   const { tab } = store;
+  if (!problem && showsList() && !lists.has(listKey())) return 'جارٍ تحميل المنشورات…';
   if (tab === 'saved') return jobIssue || problem || (jobState ? 'لا توجد فرص أعضاء محفوظة مطابقة.' : 'جارٍ تحميل المحفوظات…');
   if (tab === 'feed') return problem || `لا توجد منشورات مطابقة ضمن «${sections.feed[1][filterOf('feed')] || 'الكل'}».`;
   return problem || 'لا توجد منشورات مطابقة في هذا القسم.';
@@ -128,34 +177,81 @@ function emptyText() {
 export function paintPosts() {
   const root = byId('items');
   if (!root || !store.member) return;
-  const query = byId('search').value.trim().toLowerCase();
-  const rows = visiblePosts().filter(post => !query || [post.author, post.body, routeOf(post.route_code).text].join(' ').toLowerCase().includes(query));
-  root.innerHTML = rows.map(postCard).join('') || `<p class="card empty" role="status">${esc(emptyText())}</p>`;
+  const list = showsList() ? lists.get(listKey()) : null;
+  const rows = showsSaved() ? savedPosts() : (list?.ids || []).map(findPost).filter(Boolean);
+  root.innerHTML = (rows.map(postCard).join('') || `<p class="card empty" role="status">${esc(emptyText())}</p>`) +
+    (list?.more ? button('عرض المزيد من المنشورات', 'morePosts', { cls: 'alt wide' }) : '');
 }
 
-export async function reloadPosts() {
+const fetchPosts = query => api(`/rest/v1/elixir_posts?select=${columns}&order=created_at.desc,id.desc${query}`);
+
+/** يحفظ المنشورات، ويعرف أيها مرفوض ويخص العضو حتى يستطيع سؤال الإدارة عنه. */
+async function remember(rows) {
+  if (rows.some(post => post.status === 'rejected')) {
+    const mine = await api('/rest/v1/rpc/elixir_support764', 'POST', { op: 'mine', args: {} }).catch(() => []);
+    for (const post of rows) if (post.status === 'rejected' && Array.isArray(mine) && mine.includes(post.id)) post.owner_id = store.member?.id;
+  }
+  return rows;
+}
+
+const loadProblem = 'تعذّر تحميل المنشورات. تحقق من اتصالك ثم حدّث الصفحة.';
+
+/**
+ * يجلب منشورات القسم الحالي. لا يعيد الطلب إذا كانت القائمة حديثة.
+ * force يتجاهل الحداثة، و more يجلب الدفعة التالية.
+ */
+export async function reloadPosts({ force = false, more = false } = {}) {
   if (!store.member) return;
+  clearTimeout(typing);
+  if (force) forgetPosts();
+  if (!showsList()) return redrawJobs();
+  const key = listKey();
+  const old = lists.get(key);
+  if (!more && old && Date.now() - old.at < freshFor) return paintPosts();
   const started = version;
   const current = ++revision;
   const stale = () => started !== version || current !== revision;
   try {
-    const rows = await fetchAllPosts(api);
+    const page = await fetchPosts(`&limit=${pageSize + 1}&offset=${more ? old.ids.length : 0}${listQuery()}`);
+    if (!Array.isArray(page)) throw new Error('posts');
+    const rows = await remember(page.slice(0, pageSize));
     if (stale()) return;
-    if (rows.some(post => post.status === 'rejected')) {
-      const mine = await api('/rest/v1/rpc/elixir_support764', 'POST', { op: 'mine', args: {} }).catch(() => []);
-      if (stale()) return;
-      for (const post of rows) if (post.status === 'rejected' && Array.isArray(mine) && mine.includes(post.id)) post.owner_id = store.member.id;
-    }
-    posts = rows;
+    for (const post of rows) known.set(post.id, post);
+    lists.set(key, { ids: [...new Set([...(more ? old.ids : []), ...rows.map(post => post.id)])], more: page.length > pageSize, at: Date.now() });
     problem = '';
-    paintPosts();
-    if (store.tab === 'jobs' && jobView === 'agenda') redrawJobs();
-    if (byId('postInfo')) postInfo(formFor(store.tab).info);
   } catch {
     if (stale()) return;
-    problem = 'تعذّر تحميل المنشورات. تحقق من اتصالك ثم حدّث الصفحة.';
-    paintPosts();
+    problem = loadProblem;
   }
+  paintPosts();
+  if (byId('postInfo')) postInfo(formFor(store.tab).info);
+}
+
+/** يجلب منشورات محددة لم تصل بعد، للمحفوظات والمفكرة. */
+export async function needPosts(ids) {
+  const missing = ids.filter(id => isId(id) && !known.has(id) && !asked.has(id));
+  if (!missing.length) return;
+  for (const id of missing) asked.add(id);
+  const started = version;
+  try {
+    for (let i = 0; i < missing.length; i += idBatch) {
+      const rows = await fetchPosts(`&id=in.(${missing.slice(i, i + idBatch)})`);
+      if (started !== version) return;
+      for (const post of await remember(rows)) known.set(post.id, post);
+    }
+    problem = '';
+  } catch {
+    if (started !== version) return;
+    problem = loadProblem;
+  }
+  redrawJobs();
+}
+
+/** ينتظر توقف الكتابة ثم يبحث في الخادم. */
+export function searchPosts() {
+  paintPosts();
+  clearTimeout(typing);
+  typing = setTimeout(() => reloadPosts(), typingPause);
 }
 
 /** يعيد نص المشكلة في النموذج، أو نصاً فارغاً إذا كان جاهزاً. */
@@ -206,15 +302,16 @@ async function submitPost() {
     if (started !== version) return;
     if (!rows?.[0]?.id || rows[0].route_code !== code) throw new Error('missing');
     revision++;
-    posts = [...rows, ...posts.filter(post => !rows.some(row => row.id === post.id))];
+    lists.clear();
     if (JSON.stringify(form) === snapshot) Object.assign(form, { body: '', fields: [], phone: '', slots: [], open: false });
-    if (section === 'jobs') syncJobs();
+    if (section === 'jobs') syncJobs({ force: true });
     sending = false;
     const done = rows.length > 1 ? 'حُفظت المواعيد للمراجعة · ' + rows.length : 'حُفظ الطلب بانتظار المراجعة · ' + routeOf(code).text;
     if (store.tab === section) {
       clearFilter(section);
       byId('search').value = '';
       render();
+      reloadPosts();
     }
     form.info = '';
     notify(done);
@@ -234,11 +331,16 @@ function filterPosts({ arg }) {
   if (tab === 'feed' && !formFor(tab).body.trim()) formFor(tab).route_code = arg === 'all' ? 'general' : arg;
   if (tab === 'groups' && arg !== 'all') formFor(tab).route_code = arg;
   render();
+  reloadPosts();
 }
 
 actions('click', {
   submitPost,
   filterPosts,
+  morePosts: ({ node }) => {
+    node.disabled = true;
+    reloadPosts({ more: true });
+  },
   joinGroup: ({ arg }) => {
     if (!store.data.joinedGroups.includes(arg)) store.data.joinedGroups.push(arg);
     saveLocal();

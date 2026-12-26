@@ -5,7 +5,7 @@ import { parsePhone } from '../shared/phone.js';
 import { period, progressOf, trail } from '../shared/time.js';
 import { store } from './store.js';
 import { api, version } from './session.js';
-import { clearFilter, paintPosts, posts, reloadPosts } from './posts.js';
+import { clearFilter, findPost, paintPosts, reloadPosts } from './posts.js';
 import { drawAgenda, overlaps, resetAgenda, slotFor } from './agenda.js';
 import { drawAlerts, go, render } from './shell.js';
 import { openProfile } from './profile.js';
@@ -15,6 +15,8 @@ export let jobView = 'browse';
 export let jobIssue = '';
 let serial = 0;
 let locked = false;
+let syncedAt = 0;
+const freshFor = 60000;
 
 export const jobRpc = (op, args = {}) => api('/rest/v1/rpc/elixir_jobs_v6', 'POST', { op, args });
 export const searchText = () => byId('search').value.trim().toLowerCase();
@@ -24,6 +26,7 @@ export const sentCount = () => (jobState ? String(jobState.requests.filter(reque
 export function resetJobs() {
   resetAgenda();
   serial++;
+  syncedAt = 0;
   jobState = null;
   jobIssue = '';
   jobView = 'browse';
@@ -100,11 +103,13 @@ export function redrawJobs() {
 const accept = state => {
   if (!Array.isArray(state?.requests)) throw new Error('invalid');
   jobState = state;
+  syncedAt = Date.now();
   jobIssue = '';
 };
 
-export async function syncJobs() {
-  if (!store.member || locked) return;
+/** يحدّث حالة التوظيف. لا يعيد الطلب إذا كانت حديثة إلا مع force. */
+export async function syncJobs({ force = false } = {}) {
+  if (!store.member || locked || (!force && Date.now() - syncedAt < freshFor)) return;
   const current = ++serial;
   const started = version;
   const stale = () => started !== version || current !== serial;
@@ -153,7 +158,7 @@ function openContactForm(op, id) {
     notify('احفظ اسم العرض أولاً.');
     return openProfile();
   }
-  const post = posts.find(item => item.id === id);
+  const post = findPost(id);
   if (!post) return;
   openModal(`<form id="contactForm"><h2>${apply ? 'التقديم على فرصة' : 'تفعيل التقديم'}</h2><p><b>${esc(post.body.split('\n').slice(0, 2).join(' · '))}</b></p>${period(slotFor(id))}<p>${esc(post.author)}</p>${phoneField('contactNumber')}
     ${apply ? '<label>نبذة مهنية لصاحب الفرصة (اختياري)<textarea id="jobNote" rows="4" maxlength="600" placeholder="خبرتك وتوقيت تفرغك، دون بيانات اتصال"></textarea></label><p class="muted">سيصل اسم العرض والنبذة إلى ناشر الفرصة. يظهر اسمك وحالة الطلب وتوقيته للإدارة. يمكنك التقديم مرة واحدة.</p>' : ''}
@@ -195,11 +200,9 @@ async function mutate(op, args, fromDialog = false) {
   }
 }
 
-export function setupJobs() {
-  setInterval(() => {
-    if (!document.hidden) syncJobs();
-  }, 60000);
-  window.addEventListener('focus', () => syncJobs());
+/** يجلب التفاصيل فقط عندما يتغير عدد الإشعارات على الخادم. */
+export function noticeJobs(count) {
+  if (jobState && count !== jobAlertCount()) syncJobs({ force: true });
 }
 
-actions('click', { job: runJob, syncJobs, jobView: ({ arg }) => switchJobs(arg) });
+actions('click', { job: runJob, syncJobs: () => syncJobs({ force: true }), jobView: ({ arg }) => switchJobs(arg) });

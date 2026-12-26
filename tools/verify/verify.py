@@ -348,6 +348,90 @@ def admin(browser, url):
     check("اللوحة تعمل قبل تنفيذ ملف SQL الأمني", s.page.locator("#ownersNotice").is_visible() and s.page.locator("#items article").count() == 8)
 
 
+def scale(browser, url):
+    """يثبت أن الواجهة لا تطلب أكثر مما يظهر، ولا تكرر الطلبات دون سبب."""
+    s = Session(browser, url)
+    s.backend.extra = 70
+    s.context.clock.install()
+    p = s.page
+    p.goto(url)
+    p.fill("#mail", "rana@example.com")
+    p.fill("#pass", "correct-horse-1")
+    p.press("#pass", "Enter")
+    for _ in range(12):
+        p.clock.run_for(100)
+        p.wait_for_timeout(40)
+    settle = lambda: [p.clock.run_for(200) or p.wait_for_timeout(60) for _ in range(6)]
+    settle()
+    check("الصفحة الأولى 30 منشوراً فقط", p.locator("#items article").count() == 30, p.locator("#items article").count())
+    p.click('[data-click="morePosts"]')
+    settle()
+    check("عرض المزيد يضيف الدفعة التالية", p.locator("#items article").count() == 60, p.locator("#items article").count())
+
+    s.backend.calls.clear()
+    for _ in range(10):
+        p.clock.run_for(60000)
+        p.wait_for_timeout(60)
+    idle = [c[1].split("/rpc/")[-1] for c in s.backend.calls]
+    pulses = [c for c in idle if c == "elixir_pulse83"]
+    check("خمول 10 دقائق: نبضة في الدقيقة ولا شيء آخر", 9 <= len(pulses) <= 11 and len(idle) - len(pulses) <= 1, idle)
+
+    s.backend.calls.clear()
+    p.fill("#search", "قديم رقم 7")
+    settle()
+    found = [c for c in s.backend.calls if "elixir_posts" in c[1]]
+    check("البحث يتم في الخادم بطلب واحد", len(found) == 1 and p.locator("#items article").count() == 1, len(found))
+    p.fill("#search", '"),or(status.eq.rejected')
+    settle()
+    check("رموز البحث لا تغيّر الشرط", "تعذّر" not in p.inner_text("#items"))
+    p.fill("#search", "")
+    settle()
+
+    s.backend.calls.clear()
+    for name in ("groups", "feed", "groups", "feed"):
+        s.section(name)
+        settle()
+    check("التنقل بين الأقسام لا يعيد جلب ما وصل للتو", len(s.called("elixir_posts")) <= 2 and len(s.called("content_v7")) <= 1, [c[1][:60] for c in s.backend.calls])
+
+    s.section("people")
+    settle()
+    photos = s.called("photos83")
+    check("الدليل: 20 عضواً وصور المعروضين فقط", p.locator("#main article").count() == 20 and len(photos) == 1 and len(photos[0][3]["ids"]) <= 20 and not s.called("members_v3"))
+    p.click('[data-click="moreMembers"]')
+    settle()
+    check("الدليل: الدفعة التالية", p.locator("#main article").count() == 40)
+    p.fill("#search", "حلب")
+    settle()
+    check("الدليل: بحث في الخادم", p.locator("#main article").count() == 1 and s.called("directory83")[-1][3]["q"] == "حلب")
+    p.fill("#search", "")
+    settle()
+
+    s.section("discover")
+    settle()
+    s.backend.calls.clear()
+    p.locator('#externalContent [data-arg="save"]').first.click()
+    settle()
+    saves = s.called("content_v7", "save")
+    check("حفظ مادة لا يعيد تحميل القائمة", len(saves) == 1 and saves[0][3]["args"]["lean"] and p.locator('#externalContent [data-arg="unsave"]').count() >= 1 and not s.called("content_v7", "list"))
+
+    s.section("saved")
+    settle()
+    check("المحفوظات تجلب منشوراتها بمعرّفاتها", "وردية مسائية" in p.inner_text("#items"))
+    s.section("messages")
+    settle()
+    s.backend.calls.clear()
+    p.clock.run_for(60000)
+    p.wait_for_timeout(100)
+    check("قائمة الرسائل دون محادثة مفتوحة لا تُحدّث كل 15 ثانية", len(s.called("chat757")) <= 1, len(s.called("chat757")))
+    p.locator('[data-click="chatStart"]').first.click()
+    settle()
+    s.backend.calls.clear()
+    p.clock.run_for(60000)
+    p.wait_for_timeout(200)
+    check("المحادثة المفتوحة تبقى حية", 3 <= len(s.called("chat757", "thread")) <= 5 and not s.called("chat757", "inbox"), len(s.called("chat757", "thread")))
+    check("لا أخطاء في المتصفح (الحمل)", not s.errors, s.errors[:3])
+
+
 def layout(browser, url, shots):
     for width, height in ((320, 640), (390, 844), (820, 1100), (1280, 900)):
         s = Session(browser, url, size=(width, height)).login()
@@ -376,6 +460,7 @@ def main():
         member(browser, url, options.shots)
         captcha(browser, url)
         admin(browser, url)
+        scale(browser, url)
         layout(browser, url, options.shots)
         browser.close()
     server.shutdown()
