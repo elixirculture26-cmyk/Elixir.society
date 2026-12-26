@@ -69,7 +69,7 @@ class Backend:
         ]
         stages = ["pending", "published", "archived"]
         return [{"id": uid(100 + i), "kind": k, "title": self.t(t), "area": self.t(a), "summary": self.t(s), "url": ('https://e.co/"onmouseover="x' if i % 2 else "javascript:window.PWN=1") if self.hostile else f"https://example.org/{k}/",
-                 "date": self.t("2026-12-18"), "until": "2099-01-01", "stage": stages[i % 3], "flags": ["save"] if i == 0 else [], "version": 1, "claims": []} for i, (k, t, a, s) in enumerate(rows)]
+                 "date": self.t("2026-12-18"), "until": "2099-01-01", "phone": self.t("+963912345678") if k == "job" else "", "stage": stages[i % 3], "flags": ["save"] if i == 0 else [], "version": 1, "claims": []} for i, (k, t, a, s) in enumerate(rows)]
 
     def rpc(self, name, op, body):
         t = self.t

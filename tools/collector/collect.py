@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """يجمع مواد Elixir من المصادر المفعّلة في لوحة الإدارة، ويرسلها إلى «بانتظار المراجعة».
 
-لا ينشر شيئاً. يحفظ عنواناً وملخصاً قصيراً ورابط المصدر، ويحذف أرقام الهواتف والحسابات.
+لا ينشر شيئاً. يحفظ عنواناً وملخصاً قصيراً ورابط المصدر. رقم صاحب الإعلان في حقل مستقل، وتُحذف الأرقام والحسابات من النص.
 التشغيل:  ELIXIR_COLLECTOR_KEY=... python3 tools/collector/collect.py [--dry-run]
 مع --dry-run يعرض النتائج ولا يرسلها. لا يحتاج إلى أي حزمة خارجية.
 """
@@ -141,6 +141,27 @@ def plain(markup):
     return "".join(parser.parts)
 
 
+FOOTER = re.compile(r"➿|تواصل معنا|راسلنا|لنشر (فرص|إعلان|اعلان)|لنشر الإعلان|تابعونا|للمزيد من فرص")
+PHONE = re.compile(r"(?<!\d)(?:(?:\+|00)?963|0)[\s\-]?(?:9\d|[1-8]\d)(?:[\s\-]?\d){6,7}(?!\d)")
+
+
+def own_text(text):
+    """نص صاحب الإعلان وحده، دون تذييل القناة الذي يحمل رقم مديرها."""
+    found = FOOTER.search(text)
+    return text[: found.start()] if found else text
+
+
+def phone_of(text):
+    """أول رقم سوري في نص الإعلان بصيغته الدولية. الجوال يُقدّم على الأرضي."""
+    western = text.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789"))
+    numbers = []
+    for found in PHONE.findall(western):
+        digits = re.sub(r"^(00963|963|0)", "", re.sub(r"\D", "", found))
+        if re.fullmatch(r"9\d{8}|[1-8]\d{7,8}", digits):
+            numbers.append("+963" + digits)
+    return next((n for n in numbers if n.startswith("+9639")), numbers[0] if numbers else "")
+
+
 def clean(text):
     """يحذف الهواتف والروابط والحسابات والرموز التعبيرية، ويرتب المسافات."""
     text = re.sub(r"https?://\S+|www\.\S+|\S+@\S+|@\w+", " ", text)
@@ -176,14 +197,15 @@ def classify(text):
     return None
 
 
-def material(kind, title, area, summary, url, posted, today):
+def material(kind, title, area, summary, url, posted, today, phone=""):
     limit = JOB_AGE if kind in ("job", "shift") else NEWS_AGE
     if not posted or posted > today or (today - posted).days > limit:
         return None
     title, summary = shorten(clean(title).replace("\n", " "), 140), shorten(clean_facts(summary), 780)
     if len(title) < 4 or len(summary) < 8:
         return None
-    return {"kind": kind, "title": title, "area": shorten(area, 85), "summary": summary, "url": url,
+    contact = {"phone": phone} if phone and kind in ("job", "shift", "investment", "course") else {}
+    return {**contact, "kind": kind, "title": title, "area": shorten(area, 85), "summary": summary, "url": url,
             "date": posted.isoformat(), "until": (posted + timedelta(days=SHOW_DAYS[kind])).isoformat()}
 
 
@@ -202,7 +224,7 @@ def telegram(web, url, today):
         when = re.search(r'<time[^>]+datetime="([^"]+)"', block)
         if not (post and body and when):
             continue
-        text = plain(body[1])
+        text = own_text(plain(body[1]))
         kind = classify(text)
         if not kind:
             continue
@@ -210,7 +232,7 @@ def telegram(web, url, today):
         lines = tidy.split("\n")
         heading = next((line for line in lines if PHARMACY.search(line) and len(line) >= 12), lines[0] if lines else "")
         posted = datetime.fromisoformat(when[1]).astimezone(DAMASCUS).date()
-        yield material(kind, shorten(heading, 110), city(text), shorten(tidy, 420), f"https://t.me/s/{post[1]}", posted, today)
+        yield material(kind, shorten(heading, 110), city(text), shorten(tidy, 420), f"https://t.me/s/{post[1]}", posted, today, phone_of(text))
 
 
 def tag(block, name):

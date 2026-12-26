@@ -35,6 +35,13 @@ class Collector(unittest.TestCase):
         self.assertNotRegex(json.dumps(item["summary"], ensure_ascii=False), r"\d{6}|@|http|0958")
         self.assertEqual((item["date"], item["until"]), ("2026-12-24", "2027-01-07"))
 
+    def test_phone(self):
+        items = self.telegram("مطلوب صيدلانية لصيدلية في دمشق للتواصل 0958359442<br/>➿➿➿<br/>تواصل معنا لنشر فرص العمل على الرقم 0934415484",
+                              "مطلوب صيدلي لصيدلية بجرمانا ٠٩٣٣ ١٤٨ ٩٣٤", "مطلوب صيدلي لمستودع بدمشق هاتف 011-6123456 أو 00963944111222",
+                              "مطلوب صيدلي لصيدلية بحلب هاتف 021 2662871", "مطلوب صيدلي لصيدلية بحمص<br/>راسلنا لنشر إعلانك 0934415484")
+        self.assertEqual([i.get("phone") for i in items], ["+963958359442", "+963933148934", "+963944111222", "+963212662871", None])
+        self.assertTrue(all("تواصل معنا" not in i["summary"] for i in items))
+
     def test_arabic_digits_removed(self):
         [item] = self.telegram("مطلوب صيدلانية للعمل في صيدلية بجرمانا الخبرة مطلوبة ٠٩٣٣ ١٤٨ ٩٣٤")
         self.assertNotRegex(item["summary"], "٠٩٣٣")

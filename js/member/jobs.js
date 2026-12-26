@@ -1,6 +1,7 @@
 import { byId, button, chip, esc } from '../core/dom.js';
 import { closeModal, notify, openModal } from '../core/overlay.js';
 import { actions } from '../core/actions.js';
+import { parsePhone } from '../shared/phone.js';
 import { period, progressOf, trail } from '../shared/time.js';
 import { store } from './store.js';
 import { api, version } from './session.js';
@@ -27,17 +28,6 @@ export function resetJobs() {
   jobIssue = '';
   jobView = 'browse';
   locked = false;
-}
-
-const toWestern = text => text.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
-
-/** يعيد الرقم بصيغته الدولية، أو نصاً فارغاً إذا كان غير صحيح. */
-export function parsePhone(value) {
-  let phone = toWestern(String(value || '')).replace(/[\s()-]/g, '').replace(/^00/, '+');
-  if (/^09\d{8}$/.test(phone)) phone = '+963' + phone.slice(1);
-  if (/^9639\d{8}$/.test(phone)) phone = '+' + phone;
-  if (phone.startsWith('+963') && !/^\+9639\d{8}$/.test(phone)) return '';
-  return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : '';
 }
 
 export const phoneField = (id, value = '', action = '') =>

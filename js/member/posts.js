@@ -2,6 +2,7 @@ import { byId, button, chip, dateTime, esc, isId } from '../core/dom.js';
 import { notify } from '../core/overlay.js';
 import { actions } from '../core/actions.js';
 import { fetchAllPosts, postStatus, routeOf, sections } from '../shared/routes.js';
+import { parsePhone } from '../shared/phone.js';
 import { period } from '../shared/time.js';
 import { content } from '../shared/content.js';
 import { store, saveLocal } from './store.js';
@@ -10,7 +11,7 @@ import { message, reason } from './messages.js';
 import { icon } from './icons.js';
 import { render } from './shell.js';
 import { openProfile } from './profile.js';
-import { jobButtons, jobIssue, jobNav, jobPanel, jobRpc, jobState, jobView, parsePhone, phoneField, redrawJobs, syncJobs } from './jobs.js';
+import { jobButtons, jobIssue, jobNav, jobPanel, jobRpc, jobState, jobView, phoneField, redrawJobs, syncJobs } from './jobs.js';
 import { slotFor, timeEditor, validateTimes } from './agenda.js';
 
 const extraFields = {

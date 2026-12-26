@@ -2,6 +2,8 @@ import { host, rpc } from '../core/host.js';
 import { byId, button, esc, isId } from '../core/dom.js';
 import { siteUrl } from '../core/config.js';
 import { actions } from '../core/actions.js';
+import { notify } from '../core/overlay.js';
+import { contactHTML, parseContact } from './phone.js';
 import { dayOf, stampOf } from './time.js';
 import { showReportForm } from './service.js';
 
@@ -12,6 +14,11 @@ const sourceLabels = { job: 'تفاصيل التقديم لدى المصدر', s
 const feedNames = { jobs: 'الوظائف والورديات', property: 'الاستثمار', news: 'الأخبار والدورات', papers: 'العلوم والأبحاث' };
 const sectionKinds = { jobs: ['job', 'shift'], invest: ['investment'], library: ['science'], orgs: ['org'], courses: ['course'], research: ['research'] };
 const offers = ['job', 'shift', 'investment'];
+export const withContact = [...offers, 'course'];
+/** نص يحوي رقماً أو رابطاً أو حساباً. قاعدة البيانات ترفضه في العنوان والملخص. */
+export const hasContactText = text => /@|[0-9٠-٩]{8}|https?:\/\//.test(text);
+export const contactTextProblem = 'احذف الأرقام والروابط والحسابات من العنوان والملخص، وضع رقم الهاتف في خانة «رقم التواصل».';
+export const phoneProblem = 'رقم التواصل غير صحيح. اكتب مثلاً 09XXXXXXXX أو 011XXXXXXX أو رقماً دولياً مع رمز البلد.';
 const confirmations = {
   publish: 'هل راجعت المصدر وصلاحية العرض ودقة الملخص وحق عرضه؟ سيظهر للأعضاء.',
   archive: 'أرشفة هذه المادة؟',
@@ -117,9 +124,10 @@ function shareHTML(row) {
 
 function editorTools(row) {
   let tools = '';
-  if (row.stage === 'pending') {
-    tools += control('publish', 'اعتماد ونشر', row.id, true) +
-      `<details><summary>تحرير المسودة</summary><label>العنوان<input id="title-${row.id}" value="${esc(row.title)}" maxlength="145"></label><label>الملخص<textarea rows="4" id="body-${row.id}" maxlength="800">${esc(row.summary)}</textarea></label>${control('edit', 'حفظ التحرير', row.id)}</details>`;
+  if (row.stage === 'pending') tools += control('publish', 'اعتماد ونشر', row.id, true);
+  if (['pending', 'published'].includes(row.stage)) {
+    const phone = withContact.includes(row.kind) ? `<label>رقم التواصل (اختياري)<input id="phone-${row.id}" type="tel" dir="ltr" maxlength="24" value="${esc(row.phone || '')}" placeholder="09XXXXXXXX"></label>` : '';
+    tools += `<details><summary>${row.stage === 'pending' ? 'تحرير المسودة' : 'تعديل الإعلان المنشور'}</summary><label>العنوان<input id="title-${row.id}" value="${esc(row.title)}" maxlength="145"></label><label>الملخص<textarea rows="4" id="body-${row.id}" maxlength="800">${esc(row.summary)}</textarea></label>${phone}${control('edit', 'حفظ التحرير', row.id)}</details>`;
   }
   if (['pending', 'published'].includes(row.stage)) tools += control('archive', 'أرشفة', row.id);
   if (row.stage === 'archived') tools += control('restore', 'إعادة للمراجعة', row.id);
@@ -138,7 +146,7 @@ function card(row) {
   const checked = row.automatic ? ` · تم التحقق ${day(row.checked)} · إغلاق التقديم ${day(row.closing)}` : '';
   return `<article class="card publication ${esc(row.kind)}"><header><strong>${esc(kindTags[row.kind])}</strong><span>${esc(row.area)}</span></header>
     <h3>${esc(row.title)}</h3>${summaryHTML(row.summary)}
-    ${offers.includes(row.kind) ? '<p class="caution">تأكد من استمرار العرض وشروطه لدى المصدر. لا يتوفر الحجز أو الدفع هنا.</p>' : ''}${sourceLink(row)}
+    ${offers.includes(row.kind) ? '<p class="caution">تأكد من استمرار العرض وشروطه لدى المصدر، ولا تدفع أي مبلغ قبل التحقق. لا يتوفر الحجز أو الدفع هنا.</p>' : ''}${withContact.includes(row.kind) ? contactHTML(row.phone) : ''}${sourceLink(row)}
     <small>${esc(host.admin ? stages[row.stage] : 'مصدر خارجي')} · تاريخ المصدر ${row.date ? day(row.date) : 'غير محدد'} · آخر يوم للعرض ${day(row.until)}${checked}</small>
     <div class="row">${host.admin ? editorTools(row) : memberTools(row)}</div>${host.admin ? '' : shareHTML(row)}</article>`;
 }
@@ -190,6 +198,16 @@ export function page() {
     (items.map(card).join('') || (waiting || message ? '' : '<section class="card empty">لا توجد مواد مطابقة حالياً.</section>'));
 }
 
+/** يفحص التعديل قبل إرساله، فيبقى النص في مكانه إذا احتاج إلى تصحيح. */
+function saveEdit(row) {
+  const [title, summary] = ['title-', 'body-'].map(prefix => byId(prefix + row.id).value);
+  const typed = byId('phone-' + row.id)?.value.trim() || '';
+  const phone = parseContact(typed);
+  if (hasContactText(title + ' ' + summary)) return notify(contactTextProblem);
+  if (typed && !phone) return notify(phoneProblem);
+  return run('edit', { id: row.id, version: row.version, title, summary, phone });
+}
+
 function act({ arg: op, extra: value }) {
   if (op === 'refresh') return load();
   if (op === 'back') {
@@ -211,7 +229,7 @@ function act({ arg: op, extra: value }) {
   const row = rows.find(item => item.id === value);
   if (!row) return;
   if (op === 'claim' || op === 'report') return showReportForm(op, 'item', value);
-  if (op === 'edit') return run('edit', { id: value, version: row.version, title: byId('title-' + value).value, summary: byId('body-' + value).value });
+  if (op === 'edit') return saveEdit(row);
   if (confirmations[op] && !confirm(confirmations[op])) return;
   return run(op, { id: value, version: row.version });
 }

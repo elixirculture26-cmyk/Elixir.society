@@ -56,6 +56,19 @@ language sql security invoker set search_path='' as $$ select elixir_editorial.c
 revoke all on function public.elixir_collect81(text,text,jsonb) from public,anon,authenticated;
 grant execute on function public.elixir_collect81(text,text,jsonb) to anon;
 
+-- شرط الروابط القديم يرفض قنوات تلغرام. نُبقيه كما هو لكل الروابط، ونستثني منه
+-- قنوات تلغرام العامة والمواقع الأربعة المستخدمة أدناه فقط.
+do $$ declare old_rule text; begin
+ select pg_get_expr(conbin,conrelid) into old_rule from pg_constraint
+  where conrelid='elixir_editorial.sources760'::regclass and conname='sources760_url_check' and contype='c';
+ if old_rule is not null then
+  alter table elixir_editorial.sources760 drop constraint sources760_url_check;
+  execute format('alter table elixir_editorial.sources760 add constraint sources760_url_81 check ((%s) or url ~ %L or url = any(%L::text[])) not valid',
+   old_rule,'^https://t[.]me/s/[A-Za-z0-9_]{4,64}/$',
+   array['https://sana.sy/health/','https://www.ema.europa.eu/en/news/','https://www.fda.gov/drugs/','https://europepmc.org/article/']);
+ end if;
+end $$;
+
 -- مصادر أولية. أوقف أي مصدر أو احذفه من لوحة الإدارة.
 insert into elixir_editorial.sources760(label,url,active)
 select v.label,v.url,true from (values
