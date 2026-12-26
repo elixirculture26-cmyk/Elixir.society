@@ -20,7 +20,7 @@
 <body>
 <div id="toast" popover="manual" role="status"></div>
 <main class="wrap">
-  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 7.9.0</small></span></div><a href="../">واجهة المستخدم</a></div>
+  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 8.0.0</small></span></div><a href="../">واجهة المستخدم</a></div>
   <h1>إدارة المنشورات</h1>
 
   <section id="account">
@@ -43,7 +43,7 @@
 
     <details class="card" id="sourcesBox" data-toggle="loadSources">
       <summary>مصادر الجمع الآلي · <span id="sourcesActive">إدارة المواقع</span></summary>
-      <p>تفحص مهمة التاسعة صباحاً بتوقيت دمشق المصادر المفعّلة فقط. أضف رابط موقع عام أو مسار قسم ينتهي بشرطة مائلة. يشمل الجمع الصفحات التابعة لهذا المسار بحسب إتاحتها. إيقاف المصدر أو حذفه يحافظ على المواد السابقة.</p>
+      <p>تُجمع المصادر المفعّلة كل يوم قرابة التاسعة صباحاً بتوقيت دمشق، وتدخل كلها «بانتظار المراجعة». لإضافة قناة تلغرام عامة اكتب <bdi dir="ltr">https://t.me/s/اسم_القناة/</bdi>. لإضافة موقع اكتب رابط القسم منتهياً بشرطة مائلة. من المواقع العامة يُحفظ عنوان الإعلان ورابطه فقط، وتُستبعد المواقع التي تمنع الجمع الآلي. إيقاف المصدر أو حذفه يحافظ على المواد السابقة.</p>
       <form id="sourceForm">
         <label>اسم المصدر<input name="label" maxlength="100" minlength="2" required></label>
         <label>الرابط العام<input name="url" type="url" dir="ltr" required placeholder="https://example.org/jobs/"></label>
@@ -79,6 +79,17 @@
 
     <section id="sourcesPane"><h2>مختارات Elixir والإعلانات الخارجية</h2>
       <label>بحث<input id="editorQuery" type="search" placeholder="بالمنطقة أو العنوان أو المصدر" data-input="contentQuery"></label>
+      <details class="card"><summary>＋ إضافة مادة يدوياً من فيسبوك أو واتساب أو أي موقع</summary>
+        <p>المجموعات الخاصة لا يمكن جمعها آلياً. الصق هنا رابط المنشور واكتب ملخصه، فيدخل قائمة المراجعة مثل بقية المواد.</p>
+        <form id="manualForm">
+          <div class="pair"><label>النوع<select name="kind"><option value="job">وظيفة</option><option value="shift">وردية</option><option value="investment">صيدلية للبيع أو الاستثمار</option><option value="course">دورة أو فعالية</option><option value="news">خبر</option><option value="science">معلومة علمية</option><option value="research">بحث</option><option value="org">مؤسسة</option></select></label><label>تاريخ النشر<input name="date" type="date" required></label></div>
+          <label>العنوان<input name="title" maxlength="145" required></label>
+          <label>المنطقة أو المجال<input name="area" maxlength="90" placeholder="دمشق · المزة"></label>
+          <label>الملخص<textarea name="summary" rows="4" maxlength="800" required placeholder="دون أرقام هواتف أو روابط"></textarea></label>
+          <label>رابط المنشور<input name="url" type="url" dir="ltr" maxlength="1600" required placeholder="https://"></label>
+          <div class="form-actions"><button>إضافة للمراجعة</button></div><p id="manualStatus" role="status"></p>
+        </form>
+      </details>
       <details><summary>تعليمات المراجعة واستيراد المسودات</summary><p>افتح الرابط وتأكد من حداثة الفرصة قبل الاعتماد. آخر يوم للعرض حد داخلي، وقد يغلق المصدر الإعلان قبله. أحِل المواد العلمية لمراجعة صيدلي قبل النشر.</p><label>استيراد مسودات JSON<input type="file" id="batchFile" accept=".json" data-change="contentImport"></label></details>
       <div id="editorList"></div>
     </section>

@@ -7,6 +7,7 @@ import { setupRecovery } from '../shared/recovery.js';
 import { cases } from '../shared/service.js';
 import { supportDesk } from '../shared/support.js';
 import { resetAudit } from './audit.js';
+import { setupManual } from './manual.js';
 import { moderation } from './moderation.js';
 import { loadQueue, resetQueue, showSources } from './queue.js';
 import { api, expire, onEnter, onLeave, setupSession, signedIn } from './session.js';
@@ -40,4 +41,5 @@ actions('toggle', { loadDirectory: ({ node }) => node.open && loadDirectory() })
 
 setupSession();
 setupSources();
+setupManual();
 setupRecovery();

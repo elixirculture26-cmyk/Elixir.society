@@ -9,7 +9,7 @@ const kinds = { job: 'وظائف', shift: 'ورديات', investment: 'استث�
 const kindTags = { job: 'فرصة عمل', shift: 'وردية', investment: 'استثمار وبيع', org: 'مؤسسة', science: 'معلومة صيدلانية', research: 'بحث علمي', course: 'دورة أو فعالية', news: 'خبر' };
 const stages = { pending: 'بانتظار المراجعة', published: 'منشور', archived: 'مؤرشف', expired: 'منتهي' };
 const sourceLabels = { job: 'تفاصيل التقديم لدى المصدر', shift: 'تفاصيل الوردية لدى المصدر', course: 'التسجيل لدى المصدر', research: 'قراءة البحث', science: 'قراءة المرجع', investment: 'مراجعة الإعلان الأصلي' };
-const feedNames = { jobs: 'الوظائف', property: 'الاستثمار', news: 'الأخبار', papers: 'الأبحاث' };
+const feedNames = { jobs: 'الوظائف والورديات', property: 'الاستثمار', news: 'الأخبار والدورات', papers: 'العلوم والأبحاث' };
 const sectionKinds = { jobs: ['job', 'shift'], invest: ['investment'], library: ['science'], orgs: ['org'], courses: ['course'], research: ['research'] };
 const offers = ['job', 'shift', 'investment'];
 const confirmations = {
@@ -56,24 +56,27 @@ const day = value => `<bdi class="nowrap" dir="ltr">${esc(value)}</bdi>`;
 const runLine = run =>
   `${esc(feedNames[run.feed])} · ${stampOf(run.ran_at)} · ${run.result === 'ok' ? 'الجديد ' + Number(run.added) + '، المتعذر ' + Number(run.skipped) : 'تعذّر الجلب'}`;
 
+/** ينفّذ عملية ويحدّث القائمة. يعيد عدد المواد المضافة، أو null عند الفشل. */
 async function run(op, args = {}) {
-  if (waiting) return;
+  if (waiting) return null;
   const current = ++serial;
   waiting = true;
   message = 'جارٍ التحديث…';
   repaint();
   try {
     const data = await rpc('elixir_content_v7', op, args);
-    if (current !== serial) return;
+    if (current !== serial) return null;
     if (!Array.isArray(data?.items)) throw new Error('items');
     const inDamascus = row => Number(/دمشق/.test(row.area));
     rows = data.items.sort((a, b) => inDamascus(b) - inDamascus(a));
-    if (host.admin) runs = (data.runs || []).map(runLine).join('<br>') || 'لا يوجد سجل جمع تلقائي بعد.';
+    if (host.admin) runs = (data.runs || []).map(runLine).join('<br>') || 'لم يصل أي جمع تلقائي بعد. تحقق من صفحة Actions في GitHub.';
     message = op === 'import' ? `أضيفت ${Number(data.inserted)} مسودات جديدة. تم تجاوز المكرر والمنتهي.` : doneMessages[op] ?? 'تم التحديث.';
+    return Number(data.inserted) || 0;
   } catch {
-    if (current !== serial) return;
+    if (current !== serial) return null;
     message = failed + (host.admin ? ' تحقّق من الاتصال وتنفيذ Elixir-Content.sql وصلاحية الجلسة والبيانات.' : ' تحقّق من اتصالك ثم أعد المحاولة.');
     if (op === 'review' || op === 'list') rows = [];
+    return null;
   } finally {
     if (current === serial) {
       waiting = false;
@@ -242,4 +245,4 @@ actions('click', { content: act });
 actions('input', { contentQuery: repaint });
 actions('change', { contentImport: importFile });
 
-export const content = { page, load, reset, route, focus: id => { focused = id; } };
+export const content = { page, load, reset, route, importBatch: batch => run('import', { batch }), focus: id => { focused = id; } };

@@ -93,7 +93,7 @@ class Backend:
                                  {"id": uid(201), "job": uid(2), "title": t("وردية مسائية"), "place": t("صيدلية الياسمين"), "name": t("سارة العلي"), "note": "", "stage": "accepted", "incoming": False, "open": True, "unread": False, "date": NOW, "decided": NOW, "phone": "+963912345678"}],
                     "saved": [uid(2)], "mine": [uid(3)], "active": [uid(2), uid(3)], "slots": [{"job": uid(2), "starts": START, "ends": END, "state": "held"}]}
         if name == "elixir_content_v7":
-            return {"items": self.items(), "inserted": 0, "runs": [{"feed": t("jobs"), "result": t("ok"), "ran_at": NOW, "added": 3, "skipped": 1}]}
+            return {"items": self.items(), "inserted": 1 if op == "import" else 0, "runs": [{"feed": t("jobs"), "result": t("ok"), "ran_at": NOW, "added": 3, "skipped": 1}]}
         if name == "elixir_support764":
             return {"count": 1, "mine": [uid(7)], "list": [{"post": uid(7), "owner": ME, "title": t("إعلان مهني"), "name": t("رنا الخطيب"), "preview": t("ما سبب الرفض؟"), "unread": 1, "sent": NOW}],
                     "thread": {"rows": [{"id": 1, "staff": False, "body": t("ما سبب الرفض؟"), "sent": NOW}], "subject": t("إعلان مهني لم تعتمده الإدارة.")}, "send": True}.get(op, [])
