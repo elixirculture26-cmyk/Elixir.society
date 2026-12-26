@@ -152,8 +152,10 @@ class Backend:
 
 TURNSTILE = """
 window.turnstile = { n: 0, live: new Set(), mode: window.TS_MODE || 'ok',
-  render(box, o) { const id = 'w' + ++this.n; this.live.add(id); window.TS_KEY = o.sitekey;
-    setTimeout(() => window.TS_MODE ? o['error-callback'](window.TS_MODE) : o.callback('token-' + this.n), 30); return id; },
+  modes: [],
+  render(box, o) { this.modes.push(o.appearance); const id = 'w' + ++this.n; this.live.add(id); window.TS_KEY = o.sitekey;
+    const code = window.TS_FAIL > 0 ? (window.TS_FAIL--, '300030') : window.TS_MODE;
+    setTimeout(() => code ? o['error-callback'](code) : o.callback('token-' + this.n), 30); return id; },
   remove(id) { this.live.delete(id); } };
 """
 

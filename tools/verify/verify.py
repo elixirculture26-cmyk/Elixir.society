@@ -261,6 +261,21 @@ def captcha(browser, url):
         p.wait_for_timeout(300)
         check(f"فشل الاختبار يعرض رمزه ولا يرسل كلمة المرور {path}", "110200" in p.inner_text("#feedback") and not s.called("grant_type=password") and p.is_enabled("#submitLogin"))
 
+        for fails in (2, 9):
+            s = Session(browser, url)
+            p = s.page
+            p.goto(url + path)
+            p.evaluate("n => { window.TS_FAIL = n }", fails)
+            p.fill("#mail", "rana@example.com")
+            p.fill("#pass", "correct-horse-1")
+            p.click("#submitLogin")
+            p.wait_for_timeout(4000)
+            modes = p.evaluate("turnstile.modes")
+            if fails == 2:
+                check(f"العطل المؤقت 300030 يُعاد تلقائياً ثم ينجح الدخول {path}", p.locator("#login").is_hidden() and modes == ["interaction-only", "always", "always"], modes)
+            else:
+                check(f"العطل المستمر يتوقف بعد 3 محاولات مع إرشاد {path}", len(modes) == 3 and "نافذة خاصة" in p.inner_text("#feedback") and p.is_enabled("#submitLogin") and p.input_value("#pass"))
+
         s = Session(browser, url)
         p = s.page
         s.context.route("https://challenges.cloudflare.com/**", lambda r: r.abort())

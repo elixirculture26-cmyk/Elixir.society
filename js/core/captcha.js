@@ -4,6 +4,10 @@ import { add } from './dom.js';
 const scriptUrl = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const loadLimit = 15000;
 const solveLimit = 120000;
+const attempts = 3;
+const retryDelay = 1500;
+// أعطال مؤقتة تنصح Cloudflare بإعادة المحاولة عندها. غيرها خطأ إعداد لا تفيد معه الإعادة.
+const temporary = /^(300|600|110600|110620|200500|timeout$|unknown$)/;
 let loading = null;
 
 const failure = code => Object.assign(new Error('captcha'), { captcha: String(code) });
@@ -32,9 +36,8 @@ function loadTurnstile() {
   return loading;
 }
 
-/** يحل اختباراً جديداً داخل box ويعيد رمزاً يصلح لطلب واحد. لا يظهر للزائر إلا إذا احتاج إلى تفاعل. */
-async function solve(box) {
-  const turnstile = await loadTurnstile();
+/** محاولة واحدة لحل الاختبار داخل box. */
+async function attempt(turnstile, box, appearance) {
   const container = add(box, 'div');
   let widget;
   let timer;
@@ -43,7 +46,7 @@ async function solve(box) {
       timer = setTimeout(() => reject(failure('timeout')), solveLimit);
       widget = turnstile.render(container, {
         sitekey: turnstileSiteKey,
-        appearance: 'interaction-only',
+        appearance,
         size: 'flexible',
         theme: 'light',
         language: 'ar',
@@ -64,6 +67,19 @@ async function solve(box) {
   }
 }
 
+/** يعيد رمزاً يصلح لطلب واحد. المحاولة الأولى مخفية، وما بعدها يظهر للزائر ليتفاعل معه. */
+async function solve(box) {
+  const turnstile = await loadTurnstile();
+  for (let left = attempts - 1; ; left--) {
+    try {
+      return await attempt(turnstile, box, left === attempts - 1 ? 'interaction-only' : 'always');
+    } catch (error) {
+      if (!left || !temporary.test(error.captcha)) throw error;
+      await new Promise(resolve => setTimeout(resolve, retryDelay));
+    }
+  }
+}
+
 /** يضيف إثبات أن المرسل إنسان إلى طلب دخول أو تسجيل أو استعادة. يتحقق منه Supabase. */
 export async function withCaptcha(box, body) {
   if (!turnstileSiteKey) return body;
@@ -74,6 +90,7 @@ export async function withCaptcha(box, body) {
 export function captchaProblem(error) {
   if (error.captcha === 'load') return 'تعذّر تحميل اختبار الأمان. تحقق من اتصالك أو أوقف مانع الإعلانات ثم أعد المحاولة.';
   if (error.captcha === 'timeout') return 'انتهت مهلة اختبار الأمان. أعد المحاولة.';
+  if (temporary.test(error.captcha || '')) return `لم يكتمل اختبار الأمان (الرمز ${error.captcha}). أوقف إضافات المتصفح وشبكة VPN، أو جرّب نافذة خاصة أو متصفحاً آخر.`;
   if (error.captcha) return `تعذّر إكمال اختبار الأمان (الرمز ${error.captcha}). حدّث الصفحة ثم أعد المحاولة.`;
   if (error.reason === 'captcha_failed') return 'لم يقبل الخادم اختبار الأمان. أعد المحاولة.';
   return '';
