@@ -6,7 +6,7 @@
   <meta name="referrer" content="strict-origin">
   <meta name="theme-color" content="#087f78">
   <meta name="description" content="Elixir شبكة الصيادلة المهنية في سوريا: علاقات وفرص عمل وأبحاث ودورات">
-  <title>Elixir | إدارة المنشورات</title>
+  <title>Elixir | مركز الإدارة</title>
   <link rel="icon" type="image/png" sizes="32x32" href="../icons/elixir-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../icons/elixir-180.png">
   <link rel="manifest" href="../app.webmanifest">
@@ -15,13 +15,14 @@
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script src="../config.js"></script>
-  <script type="module" src="../js/admin/main.js"></script>
-</head>
+  <script type="module" src="../js/admin/desk85.js"></script>
+<link rel="stylesheet" href="../css/desk85.css"></head>
 <body>
 <div id="toast" popover="manual" role="status"></div>
 <main class="wrap">
-  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 8.2.0</small></span></div><a href="../">واجهة المستخدم</a></div>
-  <h1>إدارة المنشورات</h1>
+  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 8.5.0</small></span></div><a href="../">واجهة المستخدم</a></div>
+  <h1>مركز الإدارة</h1>
+  <p id="deskIntro" class="muted">سجّل الدخول بحساب المدير للوصول إلى لوحة المؤشرات وأقسام الإدارة الثمانية.</p>
 
   <section id="account">
     <form id="login">
@@ -31,48 +32,21 @@
       <div class="form-actions"><button id="submitLogin">تسجيل الدخول</button></div>
       <button type="button" class="link" id="forgot">نسيت كلمة المرور؟</button>
     </form>
-    <div id="session" class="between" hidden><b id="identity" dir="ltr"></b><div class="row"><button type="button" class="alt" data-click="loadQueue">تحديث المنشورات</button><button type="button" class="quiet" data-click="logout">خروج</button></div></div>
+    <div id="session" class="between" hidden><b id="identity" dir="ltr"></b><div class="row"><button type="button" class="alt" id="refreshAll85">تحديث المنشورات</button><button type="button" class="quiet" data-click="logout">خروج</button></div></div>
     <p id="feedback" role="status"></p>
   </section>
 
   <div id="panel" hidden>
-    <details class="card" id="supportBox" data-toggle="supportList">
-      <summary>رسائل الأعضاء واستفسارات الرفض<span id="supportCount" class="urgent-text"></span></summary>
-      <button type="button" class="alt mini" data-click="supportList">تحديث</button><div id="supportList"></div>
-    </details>
+<div class="workspace"><nav id="deskNav" aria-label="أقسام الإدارة"><button type="button" class="alt" data-tab="0"><span>01</span>لوحة المؤشرات العامة</button><button type="button" class="alt" data-tab="1"><span>02</span>الأعضاء والصلاحيات</button><button type="button" class="alt" data-tab="2"><span>03</span>مركز مراجعة المنشورات</button><button type="button" class="alt" data-tab="3"><span>04</span>مصادر الجمع الآلي</button><button type="button" class="alt" data-tab="4"><span>05</span>البلاغات وطلبات الملكية</button><button type="button" class="alt" data-tab="5"><span>06</span>إدارة الرسائل</button><button type="button" class="alt" data-tab="6"><span>07</span>الأرشيف وسجل القرارات</button><button type="button" class="alt" data-tab="7"><span>08</span>الإحصائيات والتقارير</button></nav>
+<div class="deskMain"><div class="between"><div><small id="updated85" role="status">جارٍ التحديث…</small><h2 id="page85">لوحة المؤشرات العامة</h2></div>
+<button type="button" id="reload85" class="alt">تحديث البيانات</button></div>
+<p class="notice warning" id="warning85" hidden></p>
+<section class="pane85" id="tab0" hidden><div id="kpis"></div>    <section class="card"><div class="between"><h2>سعة قاعدة البيانات</h2><button type="button" class="alt mini" data-click="refreshCases">تحديث</button></div><div role="status" id="capacity">جارٍ القياس…</div></section>
+</section><section class="pane85" id="tab1" hidden><div id="roles"></div>    <details class="card" data-toggle="loadDirectory"><summary>الأعضاء المسجلون</summary><label>بحث<input id="adminSearch" type="search" placeholder="بالاسم أو المسمّى أو المحافظة" data-input="drawDirectory"></label><div id="adminDirectory"></div></details>
 
-    <details class="card" id="sourcesBox" data-toggle="loadSources">
-      <summary>مصادر الجمع الآلي · <span id="sourcesActive">إدارة المواقع</span></summary>
-      <p>تُجمع المصادر المفعّلة كل يوم قرابة التاسعة صباحاً بتوقيت دمشق، وتدخل كلها «بانتظار المراجعة». لإضافة قناة تلغرام عامة اكتب <bdi dir="ltr">https://t.me/s/اسم_القناة/</bdi>. لإضافة موقع اكتب رابط القسم منتهياً بشرطة مائلة. من المواقع العامة يُحفظ عنوان الإعلان ورابطه فقط، وتُستبعد المواقع التي تمنع الجمع الآلي. إيقاف المصدر أو حذفه يحافظ على المواد السابقة.</p>
-      <form id="sourceForm">
-        <label>اسم المصدر<input name="label" maxlength="100" minlength="2" required></label>
-        <label>الرابط العام<input name="url" type="url" dir="ltr" required placeholder="https://example.org/jobs/"></label>
-        <label class="check"><input type="checkbox" name="active" checked><span>مفعّل</span></label>
-        <div class="form-actions"><button id="sourceSave">إضافة مصدر</button><button type="button" class="alt" data-click="clearSource">إلغاء التعديل</button><button type="button" class="alt" data-click="loadSources">تحديث</button></div>
-      </form>
-      <p role="status" id="sourceStatus"></p><div id="sourceRows"></div>
-    </details>
-
-    <details class="card" id="chatCases" data-toggle="chatCases">
-      <summary>رقابة الرسائل والحظر · <span role="status" id="chatCasesCount">—</span></summary>
-      <p>يعرض سجل الحظر هوية الطرفين. يظهر نص الرسالة فقط إذا أبلغ عنها مستلمها. إنهاء المراجعة لا يرفع الحظر.</p>
-      <div class="between"><select aria-label="حالة المراجعة" id="chatCasesFilter" data-change="chatCases"><option value="open">بانتظار المراجعة</option><option value="done">تمت المراجعة</option></select><button type="button" class="alt mini" data-click="chatCases">تحديث</button></div>
-      <div id="chatCasesList"></div>
-    </details>
-
-    <section class="card"><div class="between"><h2>سعة قاعدة البيانات</h2><button type="button" class="alt mini" data-click="refreshCases">تحديث</button></div><div role="status" id="capacity">جارٍ القياس…</div></section>
-    <details class="card"><summary>بلاغات الإعلانات والمنشورات · <span id="reportsCount">—</span></summary><p>قبول البلاغ يسجل القرار. لسحب المحتوى استخدم الأرشفة في مركز المصادر أو السحب في طلبات النشر.</p><div id="reports"></div></details>
-    <details class="card"><summary>طلبات ملكية الإعلانات · <span id="claimsCount">—</span></summary><p>تحقّق من صلة الحساب بالمصدر قبل القبول. القرار لا يمنح حق التعديل أو الوصول للمتقدمين.</p><div id="claims"></div></details>
-
-    <details class="card" data-toggle="loadAudit"><summary>متابعة الوظائف والورديات</summary>
-      <p>بتوقيت دمشق · البحث يعرض كامل الفرصة وجميع المتقدمين عليها.</p>
-      <label>بحث<input id="auditSearch" type="search" placeholder="الصيدلية، المجموعة، المتقدم، الحالة…" data-input="paintAudit"></label>
-      <label>يوم بداية العمل<input id="auditDay" type="date" data-input="paintAudit"></label>
-      <button type="button" class="alt mini" data-click="loadAudit">تحديث السجل</button><p role="status" id="auditCount"></p><div id="auditList"></div>
-    </details>
-    <details class="card" data-toggle="loadDirectory"><summary>الأعضاء المسجلون</summary><label>بحث<input id="adminSearch" type="search" placeholder="بالاسم أو المسمّى أو المحافظة" data-input="drawDirectory"></label><div id="adminDirectory"></div></details>
-
-    <div class="switch" role="group" aria-label="مصدر المنشورات">
+</section><section class="pane85" id="tab2" hidden><div id="deskFilter"></div><div id="reviewCards"></div>
+<details class="card" id="liveTools"><summary>أدوات النشر الفعلي والاستيراد وتعديل المنشورات</summary>
+<p class="notice warning">هذه الأدوات متصلة بالموقع الفعلي. قرارات النشر والسحب والأرشفة تنعكس على الأعضاء. راجع حالة المادة أولاً.</p>    <div class="switch" role="group" aria-label="مصدر المنشورات">
       <button type="button" id="sourcesButton" aria-controls="sourcesPane" data-click="showPane" data-arg="sources">المصادر الخارجية<small id="sourceCount">…</small></button>
       <button type="button" id="membersButton" aria-controls="membersPane" data-click="showPane" data-arg="members">منشورات الأعضاء<small id="memberCount">…</small></button>
     </div>
@@ -106,6 +80,40 @@
       <p><b id="found" role="status"></b></p><p class="muted">تظهر الطلبات المعلّقة أولاً. الأعداد أعلاه تشمل جميع الأقسام.</p>
       <div id="items"></div>
     </section>
+</details></section><section class="pane85" id="tab3" hidden>    <details class="card" id="sourcesBox" data-toggle="loadSources">
+      <summary>مصادر الجمع الآلي · <span id="sourcesActive">إدارة المواقع</span></summary>
+      <p>تُجمع المصادر المفعّلة كل يوم قرابة التاسعة صباحاً بتوقيت دمشق، وتدخل كلها «بانتظار المراجعة». لإضافة قناة تلغرام عامة اكتب <bdi dir="ltr">https://t.me/s/اسم_القناة/</bdi>. لإضافة موقع اكتب رابط القسم منتهياً بشرطة مائلة. من المواقع العامة يُحفظ عنوان الإعلان ورابطه فقط، وتُستبعد المواقع التي تمنع الجمع الآلي. إيقاف المصدر أو حذفه يحافظ على المواد السابقة.</p>
+      <form id="sourceForm">
+        <label>اسم المصدر<input name="label" maxlength="100" minlength="2" required></label>
+        <label>الرابط العام<input name="url" type="url" dir="ltr" required placeholder="https://example.org/jobs/"></label>
+        <label class="check"><input type="checkbox" name="active" checked><span>مفعّل</span></label>
+        <div class="form-actions"><button id="sourceSave">إضافة مصدر</button><button type="button" class="alt" data-click="clearSource">إلغاء التعديل</button><button type="button" class="alt" data-click="loadSources">تحديث</button></div>
+      </form>
+      <p role="status" id="sourceStatus"></p><div id="sourceRows"></div>
+    </details>
+
+</section><section class="pane85" id="tab4" hidden>    <details class="card"><summary>بلاغات الإعلانات والمنشورات · <span id="reportsCount">—</span></summary><p>قبول البلاغ يسجل القرار. لسحب المحتوى استخدم الأرشفة في مركز المصادر أو السحب في طلبات النشر.</p><div id="reports"></div></details>
+    <details class="card"><summary>طلبات ملكية الإعلانات · <span id="claimsCount">—</span></summary><p>تحقّق من صلة الحساب بالمصدر قبل القبول. القرار لا يمنح حق التعديل أو الوصول للمتقدمين.</p><div id="claims"></div></details>
+
+</section><section class="pane85" id="tab5" hidden>    <details class="card" id="supportBox" data-toggle="supportList">
+      <summary>رسائل الأعضاء واستفسارات الرفض<span id="supportCount" class="urgent-text"></span></summary>
+      <button type="button" class="alt mini" data-click="supportList">تحديث</button><div id="supportList"></div>
+    </details>
+
+    <details class="card" id="chatCases" data-toggle="chatCases">
+      <summary>رقابة الرسائل والحظر · <span role="status" id="chatCasesCount">—</span></summary>
+      <p>يعرض سجل الحظر هوية الطرفين. يظهر نص الرسالة فقط إذا أبلغ عنها مستلمها. إنهاء المراجعة لا يرفع الحظر.</p>
+      <div class="between"><select aria-label="حالة المراجعة" id="chatCasesFilter" data-change="chatCases"><option value="open">بانتظار المراجعة</option><option value="done">تمت المراجعة</option></select><button type="button" class="alt mini" data-click="chatCases">تحديث</button></div>
+      <div id="chatCasesList"></div>
+    </details>
+
+</section><section class="pane85" id="tab6" hidden><div id="archive85"></div></section><section class="pane85" id="tab7" hidden><div id="stats85"></div>    <details class="card" data-toggle="loadAudit"><summary>متابعة الوظائف والورديات</summary>
+      <p>بتوقيت دمشق · البحث يعرض كامل الفرصة وجميع المتقدمين عليها.</p>
+      <label>بحث<input id="auditSearch" type="search" placeholder="الصيدلية، المجموعة، المتقدم، الحالة…" data-input="paintAudit"></label>
+      <label>يوم بداية العمل<input id="auditDay" type="date" data-input="paintAudit"></label>
+      <button type="button" class="alt mini" data-click="loadAudit">تحديث السجل</button><p role="status" id="auditCount"></p><div id="auditList"></div>
+    </details>
+</section></div></div>
   </div>
 </main>
 <dialog id="modal" class="sheet"><div id="modalContent"></div></dialog>
