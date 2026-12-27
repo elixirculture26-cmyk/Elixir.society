@@ -34,7 +34,7 @@ export async function load94(op='load',args={}){
   if(!Array.isArray(result?.links))throw Error();
   profile=result;failed=false;
   if(initial||op==='home'){initial=false;homeFilter(profile.home||'all',op==='home');}
-  if(op!=='load')notify('تم حفظ التغيير');
+  if(op!=='load')notify('تم حفظ التغيير');return true;
  }catch(e){
   if(n!==seq)return;
   failed=true;
@@ -45,7 +45,8 @@ export function draw94(total=messages){
  messages=total;
  const bar=byId('hubBar'),root=byId('hubPanel');
  if(!bar||!root)return;
- bar.hidden=!store.member;
+ bar.hidden=byId('memberTools96').hidden=!store.member;
+ if(store.member&&location.hash==='#notifications'){mode='all';history.replaceState(null,'',location.pathname);}
  if(!store.member)return;
  const active=byId('sharedButtons94');
  if(active?.dataset?.post&&findPost(active.dataset.post))active.innerHTML=jobButtons(active.dataset.post);
@@ -59,10 +60,10 @@ export function draw94(total=messages){
  let html=`<section class="card mx"><div class="between"><h2>${title[mode]}</h2><div class="row">${btn('تحديث','refresh')}${btn('إغلاق','close')}</div></div>`;
  if(failed)html+='<p role="alert">تعذر تحديث الشبكة. قد تكون البيانات قديمة.</p>';
  if(mode==='network'){
-  html+='<h3>التحقق المهني</h3><p>بعد إرسال الطلب، نسّق مع الإدارة للاطلاع على الأصل. لا ترسل صور الوثائق أو أرقام الهوية. تظهر الشارات المعتمدة في دليل الأعضاء.</p>'+btn('مراسلة الإدارة','support');
+  html+='<h3>التحقق المهني</h3><ol><li>اختر الهوية أو الشهادة وأكمل النموذج أدناه.</li><li>راسل الإدارة لتنسيق عرض الأصل. لا ترسل الأرقام أو الصور.</li><li>تابع القرار وسببه هنا. تظهر كل شارة معتمدة في دليل الأعضاء عند إتاحة ملفك.</li></ol><p>هذه مراجعة داخل Elixir ولا تثبت ترخيص مزاولة المهنة.</p>'+button('تنسيق موعد مع الإدارة','supportOpen');
   for(const k of ['identity','degree']){
    const b=profile?.badges.find(x=>x.kind===k);
-   html+=`<article><b>${kinds[k]}</b> ${b?chip(states[b.state])+' '+esc(b.claim)+' '+esc(b.reason):''} ${!b||['rejected','revoked'].includes(b.state)?btn('طلب التحقق','request',k):''}</article>`;
+   html+=`<article><b>${kinds[k]}</b> ${b?chip(states[b.state])+' '+esc(b.claim)+' '+esc(b.reason)+' · '+stampOf(b.updated):''} ${!b||['rejected','revoked'].includes(b.state)?btn('طلب التحقق من '+kinds[k],'request',k,true):''}</article>`;
   }
   if(founder)html+='<p>عضو مؤسس · شارة في الدليل وقناة اقتراحات مباشرة للإدارة.</p>'+button('إرسال اقتراح للإدارة','supportOpen');
   html+='<h3>العلاقات المهنية</h3>'+button('دليل الأعضاء','section',{arg:'people'});
@@ -166,11 +167,7 @@ actions('click',{hub94:async({arg,extra})=>{
  if(arg==='seen')return readRelief(extra);
  if(arg==='read')return refreshMatches('read',{ids:[extra]});
  if(arg==='offer'){const x=matchState().all.find(x=>x.id===extra);if(x){open('');location.hash=(x.internal?'job=':'item=')+extra;}return;}
- if(arg==='request'){
-  const value=prompt(extra==='identity'?'الاسم المطابق للأصل فقط، دون رقم الهوية':'اسم الشهادة والجامعة وسنة التخرج فقط')?.trim();
-  if(value&&value.length>=3&&value.length<=160)return load94('request',{kind:extra,value});
-  if(value)notify('أدخل بين 3 و160 حرفاً.');return;
- }
+ if(arg==='request')return verification96(extra);
  if(['connect','accept','remove'].includes(arg)){
   const kind=profile?.links.find(x=>x.id===extra)?.state;
   if(arg==='remove'&&!confirm('تأكيد إزالة العلاقة أو الطلب؟'))return;
@@ -180,3 +177,26 @@ actions('click',{hub94:async({arg,extra})=>{
  }
  open(arg);if(arg)refresh();
 }});
+
+function verification96(kind){
+ const identity=kind==='identity',p=store.data.profile;
+ openModal(`<form id="verify96"><h2>طلب التحقق من ${kinds[kind]}</h2>
+ <p>${identity?'جهّز أصل وثيقة هوية سارية تحمل اسمك وصورتك.':'جهّز أصل الشهادة الجامعية أو وثيقة التخرج الصادرة عن الجامعة.'} لا ترفق صورة أو رقم وثيقة.</p>
+ <label>نوع الإثبات<select id="proof96">${(identity?['بطاقة شخصية','جواز سفر']:['شهادة جامعية','وثيقة تخرج']).map(x=>'<option>'+x+'</option>').join('')}</select></label>
+ ${identity?`<label>الاسم كما في الأصل<input required id="claim96" minlength="3" maxlength="80" value="${esc(p.name)}"></label>`:`<label>المؤهل والاختصاص<input required id="claim96" maxlength="65" value="${esc(p.degree)}"></label>
+ <label>الجامعة<input id="issuer96" required maxlength="60" value="${esc(p.university)}"></label><label>سنة التخرج<input id="year96" required inputmode="numeric" pattern="[0-9]{4}" value="${esc(p.year)}"></label>`}
+ <label><input type="checkbox" required> أؤكد صحة البيانات وأوافق على مراجعتها من الإدارة.</label>
+ <p id="issue96" role="alert"></p><div class="row"><button type="submit">إرسال للمراجعة</button>${button('إلغاء','closeModal')}</div></form>`);
+ const form=byId('verify96'),issue=byId('issue96');
+ form.onsubmit=async ev=>{
+  ev.preventDefault();
+  const values=(identity?['proof96','claim96']:['proof96','claim96','issuer96','year96']).map(k=>byId(k).value.trim());
+  const value=values.join(' · ');
+  if(values.some(x=>x.length<2)||value.length>160||/[0-9٠-٩]{5}/.test(value)||identity&&/[0-9٠-٩]/.test(value)||!identity&&(+values[3]<1900||+values[3]>new Date().getFullYear()))return void(issue.textContent='راجع الحقول والسنة واحذف أي رقم وثيقة.');
+  ev.submitter.disabled=true;
+  const ok=await load94('request',{kind,value});
+  if(!form.isConnected)return;
+  if(ok){closeModal();open('network');notify('وصل الطلب. نسّق موعد عرض الأصل مع الإدارة.');}
+  else {issue.textContent='تعذر تأكيد الإرسال. راجع حالة الطلب والاتصال.';ev.submitter.disabled=false;}
+ };
+}

@@ -1,3 +1,5 @@
+import {stopPush} from './push96.js';
+import {api} from './session.js';
 import { configured } from '../core/config.js';
 import { captchaProblem, withCaptcha } from '../core/captcha.js';
 import { add, byId } from '../core/dom.js';
@@ -135,6 +137,8 @@ async function logoutEverywhere() {
   if (!hasSession() || !confirm('إلغاء تجديد جلساتك على جميع الأجهزة؟ قد يبقى الوصول قائماً حتى انتهاء رمز الجلسة الحالي.')) return;
   const started = version;
   try {
+    await Promise.allSettled([stopPush(),api('/rest/v1/rpc/elixir_stop96','POST',{})]);
+    if(started!==version)return;
     await revokeAll();
     if (started === version) leave('أُلغي تجديد الجلسات على جميع الأجهزة.');
   } catch {
@@ -142,4 +146,4 @@ async function logoutEverywhere() {
   }
 }
 
-actions('click', { logout, logoutEverywhere });
+actions('click', { logout:async()=>{const v=version;await stopPush().catch(()=>{});if(v===version)await logout();}, logoutEverywhere });

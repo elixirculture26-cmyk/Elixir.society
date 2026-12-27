@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {rank} from '../js/member/rank84.js';
+const get=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
+for(const f of ['index.html','admin/index.html'])assert.match(get(f),/9\.6\.0/);
+assert.match(get('index.html'),/class="cv96" data-click="openResume"/);
+assert.match(get('_headers'),/worker-src 'self'/);
+const data={prefs:{kind:'job',areas:'دمشق'},offers:Array.from({length:500},(_,id)=>({id,kind:'job',area:'دمشق',title:id%2?'صيدلانية أنثى حصراً':'صيدلي ذكر حصراً'}))};
+assert.deepEqual(rank(data,{gender:'ذكر'}),rank(data,{gender:'أنثى'}));
+const times=[];
+for(let i=0;i<30;i++){const start=performance.now();assert.equal(rank(data).length,500);times.push(performance.now()-start);}
+console.log('rank 500 p50 ms',times.sort((a,b)=>a-b)[15].toFixed(2));
+const events={};
+let toast,opened;
+globalThis.self={addEventListener:(k,cb)=>events[k]=cb,registration:{showNotification:(title,opt)=>{toast={title,...opt}}},clients:{openWindow:url=>opened=url}};
+await import('../push96.js');
+events.push({waitUntil(){},data:{text:()=> 'private-message'}});
+assert.equal(toast.title,'Elixir');
+assert(!toast.body.includes('private-message'));
+events.notificationclick({notification:{close(){}},waitUntil(){}});
+assert.equal(opened,'/#notifications');
+console.log('PASS worker and release');

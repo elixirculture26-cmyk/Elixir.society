@@ -162,3 +162,12 @@ footer { padding-block: var(--s4) var(--s6); }
 #hubPanel .row, #mine94 .row, #shared94 .row { flex-wrap:wrap; gap:.45rem; margin-block:.45rem }
 #hubPanel h2 { font-size:1.2rem }
 #attach94 { width:100%; min-height:12rem }
+#memberTools96:not([hidden]) { display:grid; grid-template-columns:1.55fr 1fr 1fr; gap:.55rem; margin-block:1rem }
+#memberTools96 button { min-width:0; padding:.7rem; font-size:.94rem }
+#memberTools96 .cv96 { background:#005754; color:white; display:flex; gap:.7rem; align-items:center; text-align:start; font-weight:700; font-size:1.05rem }
+#memberTools96 small { display:block; font-size:.77rem; color:#d5fff2; font-weight:400 }
+#verify96 label { display:block; margin-block:1rem }
+@media(max-width:680px){
+ #memberTools96:not([hidden]) {grid-template-columns:1fr 1fr}
+ #memberTools96 .cv96 {grid-column:1/-1}
+}
