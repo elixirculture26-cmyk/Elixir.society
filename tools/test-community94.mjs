@@ -17,6 +17,7 @@ Object.assign(globalThis,{document:{getElementById:get,querySelector:()=>null,qu
 let res=data;
 globalThis.fetch=async (url,opt)=>{
  let val=[];
+ if(url.endsWith('elixir_rights10'))val={agreed:'2026-12-27',items:[],blocked:[],limited:false};
  if(url.endsWith('community94')){
  const {op}=JSON.parse(opt.body);
  val=op==='posts'?[{id:'p',route_code:'full_time',created_at:'2026-12-27',status:'approved',body:'<script>test',views:8,applicants:2}]:{home:'general',badges:[{kind:'founder',state:'approved'}],links:[{state:'pending',incoming:true,name:'زميل',id:'u'}]};
