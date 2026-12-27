@@ -1,3 +1,4 @@
+import { fields,readTerms,problem,summary,labels,defaults } from '../shared/terms86.js';
 import { byId, button, esc, chip } from '../core/dom.js';
 import { actions } from '../core/actions.js';
 import { notify } from '../core/overlay.js';
@@ -16,7 +17,7 @@ const days=['الأحد','الاثنين','الثلاثاء','الأربعاء',
 const types={all:'الكل',job:'وظائف',shift:'ورديات'};
 const ctl=(title,act,arg='',primary=false)=>button(title,act,{arg,cls:primary?'mini':'mini alt'});
 const options=(list,v)=>Object.entries(list).map(([k,label])=>`<option value="${k}" ${String(v)===k?'selected':''}>${label}</option>`).join('');
-const rpc=(op,payload={})=>api('/rest/v1/rpc/elixir_match84','POST',{op,payload});
+const rpc=(op,payload={})=>api('/rest/v1/rpc/elixir_match'+(op==='find'?'84':'86'),'POST',{op,payload});
 const expiry=x=>x.closing?'آخر موعد معلن · '+esc(x.closing):x.internal?'فرصة عضو':'تحقق من استمرار التقديم لدى المعلن';
 export function resetMatches(){
   saving=false; serial++; guest=data=null; pane=lastNotice=''; candidates=[]; error=false;
@@ -30,7 +31,7 @@ export function filterGuest(){
   const list=guest.filter(x=>(guestKind==='all'||x.kind===guestKind)&&[x.title,x.area].join(' ').toLowerCase().includes(term)).sort((a,b)=>Number(b.id===focus)-Number(a.id===focus));
   root.innerHTML=`<section class="card mx"><h2>فرص عامة · ${list.length}</h2><p>ابحث باسم المنطقة أو الوظيفة. سجّل الدخول للتفاصيل والتقديم والحفظ.</p>
    <div class="row">${Object.entries(types).map(([k,v])=>ctl(v,'guestKind',k,k===guestKind)).join('')}${ctl('تحديث','guestReload')}</div>
-   ${list.map(x=>`<article>${chip(x.kind==='shift'?'وردية':'وظيفة')} ${esc(x.area)}<h3>${esc(x.title)}</h3><small>${expiry(x)} · نهاية العرض ${esc(x.expires)}</small><div>${ctl('الدخول للتفاصيل','guestItem',x.id)}</div></article>`).join('')||'<p>لا توجد نتائج مطابقة حالياً.</p>'}</section>`;
+ ${list.map(x=>`<article>${chip(x.kind==='shift'?'وردية':'وظيفة')} ${esc(x.area)}<h3>${esc(x.title)}</h3><small>${expiry(x)} · نهاية العرض ${esc(x.expires)}</small><div>${ctl('الدخول للتفاصيل','guestItem',x.id)}</div></article>`).join('')||'<p>لا توجد نتائج مطابقة حالياً.</p>'}</section>`;
 }
 async function preview(){
   const root=byId('publicOffers');
@@ -55,7 +56,7 @@ export function mountMatches(){
 const ranked=()=>data?rank(data,store.data.profile):[];
 function unread(){
   if(!data?.prefs?.alerts) return [];
-  return ranked().filter(x=>(x.exact || (data.prefs.partial && x.why.length))&&!data.seen?.includes(x.id));
+  return ranked().filter(x=>(x.exact || (data.prefs.partial && !x.gaps.length && x.why.length))&&!data.seen?.includes(x.id));
 }
 function alertBar(){
   const list=unread();
@@ -91,13 +92,14 @@ function editor(){
  <label>نوع الفرصة<select id="mxKind">${options(types,p.kind||'all')}</select></label>
  <label>مناطق العمل · افصل بفاصلة<input id="mxAreas" maxlength="220" placeholder="المزة، كفرسوسة" value="${esc(p.areas??profile.city)}"></label>
  <label>مجال أو كلمات مطلوبة · يكفي تطابق إحداها<input id="mxTerms" maxlength="220" placeholder="صيدلية، إنتاج، مستودع" value="${esc(p.terms)}"></label>
+ ${fields("mc",p.criteria,"pref")}
  <h3>تفرغي الأسبوعي · بتوقيت دمشق</h3><p>أضف فترة لكل يوم متاح، ويمكن إضافة أكثر من فترة في اليوم نفسه. اترك الجدول فارغاً لإلغاء شرط الوقت.</p>
  <div id="mxHours">${(p.hours||[]).map(times).join('')}</div>${ctl('+ إضافة فترة','mxAdd')}
  <label>أيام مستثناة<input id="mxOff" dir="ltr" placeholder="2027-01-03, 2027-01-05" value="${esc((p.off||[]).join(', '))}"></label>
  <label><input id="mxListed" type="checkbox" ${p.listed?'checked':''}> أنا صيدلي/ة وأوافق على الظهور في بحث البدلاء</label>
  <small>يرى الأعضاء اسمك عند توافق المنطقة والوقت ويمكنهم مراسلتك. إخفاء الملف يمنع ظهورك. لا يُعرض رقمك أو جدولك الكامل.</small>
  <label><input id="mxAlerts" type="checkbox" ${p.alerts?'checked':''}> تنبيه داخل التطبيق عند وجود فرص مناسبة</label>
- <label><input id="mxPartial" type="checkbox" ${p.partial?'checked':''}> شمل الفرص المطابقة التي لم يُحدّد توقيتها بدقة</label>
+ <label><input id="mxPartial" type="checkbox" ${p.partial?'checked':''}> شمل المطابقات الجزئية ذات البيانات الناقصة دون تعارض معروف</label>
  <p role="alert" class="error" id="mxError"></p><button>حفظ وتحديث المطابقات</button></form>`;
 }
 function finder(){
@@ -106,27 +108,35 @@ function finder(){
  <div class="pair"><label>من<input type="time" id="mxFrom" required></label><label>إلى<input type="time" id="mxTo" required></label></div>
  <button>بحث عن المتاحين</button><p class="muted">التفرغ معلن من العضو. تحقق من المؤهل والاتفاق قبل التثبيت.</p><div id="mxResult" role="status"></div></form>`;
 }
+let hideGaps=false;
 function paint(){
  const el=byId('mxBody'); if(!el)return;
  if(error){el.innerHTML='تعذر التحديث. '+ctl('إعادة المحاولة','mxRetry');return;}
  if(!data){el.textContent='جارٍ جلب الفرص…';return;}
  if(pane==='edit'){el.innerHTML=editor();byId('mxForm').onsubmit=save;return;}
  if(pane==='find'){el.innerHTML=finder();byId('mxFind').onsubmit=find;return;}
- const list=pane==='new'?unread():ranked();
+ const list=pane==='new'?unread():ranked().filter(x=>!hideGaps||!x.gaps.length);
  if(!pane){el.innerHTML=`<p>${data.prefs?'نتائج حسب تفضيلاتك · '+list.length:'حدّد مناطقك وتفرغك لتصلك الفرص المناسبة.'}</p>`;return;}
  el.innerHTML=`<div class="row"><h3>${pane==='new'?'تنبيهاتي':'مناسب لك'} · ${list.length}</h3>${pane==='new'&&list.length?ctl('تحديد الكل كمقروء','mxRead'):''}${ctl('تحديث','mxRetry')}${ctl('طيّ','mxTab')}</div>
  ${!data.prefs?'<p>ترتيب أولي حسب ملفك. اضبط تفضيلاتك لتخصيصه.</p>':''}
+ ${pane==='new'?'':ctl(hideGaps?'عرض الفرص ذات التعارض':'إخفاء الفرص ذات التعارض','mxGaps')}
+ <details><summary>كيف تُحسب النسبة؟</summary><p>${Object.entries(data.weights||defaults).map(([k,v])=>labels[k]+' '+Number(v)+'٪').join(' · ')}</p>
+ <p>نقسم أوزان الشروط المتحققة على مجموع أوزان المعايير المستخدمة. البيانات المجهولة لا تضيف نقاطاً. نوع الفرصة ونمط العمل والكلمات شروط تصفية. عند عدم اختيار مجال، قد تُحتسب الكلمات أو مهارة مطابقة بدلاً منه. النسبة لا تتنبأ بالقبول.</p></details>
  ${list.map(x=>`<article>${chip(x.kind==='shift'?'وردية':'وظيفة')} ${esc(x.area)}<h3>${esc(x.title)}</h3>
  ${x.starts?'<bdi>'+esc(x.starts.slice(0,16).replace('T',' ')+' – '+x.ends.slice(11,16))+'</bdi>':''}
- <p>${x.why.length?'يتوافق مع '+x.why.join('، '):'فرصة عامة'} ${x.unknown.join(' ')}</p>
+ <p>${esc(summary(x.terms))}</p>
+ <strong>${x.score==null?'لا تكفي البيانات لحساب النسبة':'التوافق المؤكد '+x.score+'٪'}</strong>
+ ${x.why.length?'<p>يتوافق مع '+esc(x.why.join('، '))+'</p>':''}
+ ${x.gaps.length?'<p class="error">'+esc(x.gaps.join('، '))+'</p>':''}
+ ${x.unknown.length?'<p>بحاجة لتأكيد · '+esc(x.unknown.join('، '))+'</p>':''}
  <small>${expiry(x)}</small><div>${ctl('عرض التفاصيل','mxOpen',x.id)}</div><div id="detail-${esc(x.id)}"></div></article>`).join('')||'<p>لا توجد فرص بهذه الشروط الآن.</p>'}`;
 }
 async function save(e){
  e.preventDefault();
  const hours=Array.from(byId('mxHours').children,row=>({day:row.querySelector('select').value,start:row.querySelectorAll('input')[0].value,end:row.querySelectorAll('input')[1].value}));
  const off=byId('mxOff').value.split(/[,،\s]+/).filter(Boolean);
- const p={hours,off,kind:byId('mxKind').value,areas:byId('mxAreas').value.trim(),terms:byId('mxTerms').value.trim(),listed:byId('mxListed').checked,alerts:byId('mxAlerts').checked,partial:byId('mxPartial').checked};
- let msg='';
+ const p={criteria:readTerms("mc"),hours,off,kind:byId('mxKind').value,areas:byId('mxAreas').value.trim(),terms:byId('mxTerms').value.trim(),listed:byId('mxListed').checked,alerts:byId('mxAlerts').checked,partial:byId('mxPartial').checked};
+ let msg=problem(p.criteria)||'';
  if(hours.some(w=>w.start>=w.end))msg='اختر وقت نهاية بعد البداية ضمن اليوم نفسه.';
  else if(off.length>60||off.some(d=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d))msg='راجع التواريخ المستثناة بصيغة YYYY-MM-DD.';
  else if(p.listed && store.data.profile.privacy==='private')msg='ملفك خاص. غيّر ظهوره من الإعدادات أولاً أو ألغِ الظهور في بحث البدلاء.';
@@ -156,6 +166,7 @@ actions('click',{
  mxAdd:()=>{if(byId('mxHours').children.length<28)byId('mxHours').insertAdjacentHTML('beforeend',times());else notify('الحد 28 فترة أسبوعياً');},
  mxRemove:({node})=>node.closest('.mxTime').remove(),
  mxChat:({arg})=>{const c=candidates.find(r=>r.id===arg);if(c)openPeer(c.id,c.name);},
+ mxGaps:()=>{hideGaps=!hideGaps;paint();},
  mxRead:()=>refreshMatches('read',{ids:unread().map(x=>x.id)}),
  mxRetry:()=>refreshMatches(),
  mxOpen:async({arg})=>{

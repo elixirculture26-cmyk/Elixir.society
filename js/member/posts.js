@@ -1,3 +1,4 @@
+import { fields,readTerms,problem as termsProblem,summary } from '../shared/terms86.js';
 import { byId, button, chip, dateTime, esc, isId } from '../core/dom.js';
 import { notify } from '../core/overlay.js';
 import { actions } from '../core/actions.js';
@@ -11,7 +12,7 @@ import { message, reason } from './messages.js';
 import { icon } from './icons.js';
 import { render } from './shell.js';
 import { openProfile } from './profile.js';
-import { jobButtons, jobIssue, jobNav, jobPanel, jobRpc, jobState, jobView, phoneField, redrawJobs, syncJobs } from './jobs.js';
+import { jobButtons, jobIssue, jobNav, jobPanel, jobState, jobView, phoneField, redrawJobs, syncJobs } from './jobs.js';
 import { slotFor, timeEditor, validateTimes } from './agenda.js';
 
 const extraFields = {
@@ -85,7 +86,7 @@ function postForm(tab) {
     ${tab === 'groups' ? button(joined ? '✓ ضمن مجموعاتي المحلية' : 'إضافة المجموعة إلى قائمتي المحلية', 'joinGroup', { arg: form.route_code }) : ''}
     <label>${tab === 'groups' ? 'اختر المجموعة' : 'نوع الطلب'}<select data-change="postKind">${options}</select></label>
     <p class="destination">وجهة النشر · ${routeOf(form.route_code).text}</p>
-    ${extras}${tab === 'jobs' ? phoneField('jobPhone', form.phone, 'postPhone') + timeEditor(form) : ''}
+    ${extras}${tab === 'jobs' ? phoneField('jobPhone', form.phone, 'postPhone')  + '<div data-input="postTerms">'+fields('jb',form.criteria,'post')+'</div>' + timeEditor(form) : ''}
     <label>التفاصيل<textarea id="newPost" maxlength="3000" rows="5" data-input="postBody" placeholder="اكتب تفاصيل الطلب دون معلومات حساسة…">${esc(form.body)}</textarea></label>
     <div class="form-actions"><button type="button" id="sendShared" data-click="submitPost" ${sending ? 'disabled' : ''}>إرسال للمراجعة</button></div>
     <p id="postInfo" role="status">${esc(form.info || problem)}</p>
@@ -281,7 +282,9 @@ async function submitPost() {
   const details = byId('newPost').value.trim();
   const invalid = formProblem(section, form, details);
   if (invalid) return postInfo(invalid);
-  const body = [...(extraFields[section] || []).map((label, i) => (form.fields[i]?.trim() ? label + ' — ' + form.fields[i].trim() : '')), details].filter(Boolean).join('\n');
+  const terms=section==='jobs'?readTerms('jb'):null;
+  if(terms&&termsProblem(terms))return postInfo(termsProblem(terms));
+  const body = [...(extraFields[section] || []).map((label, i) => (form.fields[i]?.trim() ? label + ' — ' + form.fields[i].trim() : terms&&i===2?label+' — غير محددة':'')), terms?summary(terms):'', details].filter(Boolean).join('\n');
   if (body.length > 3000) return postInfo('اختصر الطلب إلى 3000 حرف مع الحقول.');
 
   const started = version;
@@ -297,13 +300,13 @@ async function submitPost() {
   postInfo('جارٍ الحفظ…');
   try {
     const rows = section === 'jobs'
-      ? await jobRpc('publish', { phone: parsePhone(form.phone), body, route_code: code, slots: form.slots })
+      ? await api('/rest/v1/rpc/elixir_match86','POST',{op:'submit',payload:{terms,post:{phone:parsePhone(form.phone),body,route_code:code,slots:form.slots}}})
       : await api('/rest/v1/elixir_posts?select=' + columns, 'POST', { body, author, route_code: code });
     if (started !== version) return;
     if (!rows?.[0]?.id || rows[0].route_code !== code) throw new Error('missing');
     revision++;
     lists.clear();
-    if (JSON.stringify(form) === snapshot) Object.assign(form, { body: '', fields: [], phone: '', slots: [], open: false });
+    if (JSON.stringify(form) === snapshot) Object.assign(form, { body: '', fields: [], phone: '', slots: [], criteria:null, open: false });
     if (section === 'jobs') syncJobs({ force: true });
     sending = false;
     const done = rows.length > 1 ? 'حُفظت المواعيد للمراجعة · ' + rows.length : 'حُفظ الطلب بانتظار المراجعة · ' + routeOf(code).text;
@@ -350,6 +353,7 @@ actions('click', {
 actions('input', {
   postField: ({ arg, value }) => { formFor(store.tab).fields[Number(arg)] = value; },
   postBody: ({ value }) => { formFor(store.tab).body = value; },
+  postTerms: () => { formFor(store.tab).criteria=readTerms("jb"); },
   postPhone: ({ value }) => { formFor(store.tab).phone = value; },
 });
 actions('change', {

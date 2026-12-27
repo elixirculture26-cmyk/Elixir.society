@@ -1,3 +1,4 @@
+import { configureMatch } from './matching86.js';
 import './main.js';
 import { byId as $, esc as e, chip } from '../core/dom.js';
 import { openModal,closeModal,notify } from '../core/overlay.js';
@@ -70,7 +71,7 @@ function line(x){
 }
 function filters(){
  const select=(key,label,values)=>`<label>${label}<select name="${key}">${opts({'':'الكل',...values},filter[key])}</select></label>`;
- $('deskFilter').innerHTML=card('قائمة المراجعة الموحّدة',`<div class="row">${btn('＋ مسودة جديدة','draft','',true)}${btn('المتابعة المستحقة','metric','due')}${btn('مسح التصفية','metric','2')}${btn('أدوات النشر','tools')}</div>
+ $('deskFilter').innerHTML=card('قائمة المراجعة الموحّدة',`<div class="row">${btn('＋ مسودة جديدة','draft','',true)}${btn('المتابعة المستحقة','metric','due')}${btn('مسح التصفية','metric','2')}${btn('أدوات النشر','tools')}${btn('أوزان المطابقة','weights')}</div>
  <p class="muted">قرار المراجعة داخلي. يبقى النشر الفعلي يدوياً في أدوات النشر.</p>
  <label>البحث في العنوان والملخص والمصدر والملاحظات<input name="q" type="search" value="${e(filter.q)}"></label>
  <div class="filter85">${select('origin','المصدر',origins)}${select('stage','المراجعة',{...status,due:'حان موعد المتابعة'})}${select('state','حالة النشر',live)}
@@ -83,7 +84,7 @@ function list(){
  <div class="between"><small>${e(origins[x.origin])} · ${e(kind(x))} · ${e(x.area||'غير محدد')}</small>${chip(live[x.state]||x.state)}</div>
  <h3>${e(x.title)}</h3><div class="copy85">${e(x.summary?.slice(0,230))}${x.summary?.length>230?'…':''}</div>
  <p>${link(x.url)} ${e(x.source)} <small>${x.until?' · نهاية العرض '+e(x.until):''}</small></p>
- <div class="row">${chip('المراجعة · '+status[x.stage],activeDue(x)?'late':'')}${e(x.due)}${btn('مراجعة وتاريخ القرارات','edit',x.ref,true)}${btn(x.origin==='draft'?'نقل لأداة الإدخال':'فتح أدوات النشر','tools',x.ref)}</div></article>`).join('')+(found.length>limit?btn('عرض المزيد','more'):'');
+ <div class="row">${chip('المراجعة · '+status[x.stage],activeDue(x)?'late':'')}${e(x.due)}${btn('مراجعة وتاريخ القرارات','edit',x.ref,true)}${x.origin==='external'&&['pending','published'].includes(x.state)&&['job','shift'].includes(x.kind)?btn('شروط المطابقة','conditions',x.ref):''}${btn(x.origin==='draft'?'نقل لأداة الإدخال':'فتح أدوات النشر','tools',x.ref)}</div></article>`).join('')+(found.length>limit?btn('عرض المزيد','more'):'');
 }
 function editor(x){
  const role=x.origin==='role',draft=x.origin==='draft',last=x.last||{};
@@ -209,6 +210,8 @@ document.addEventListener('click',ev=>{
   const u=db.people.find(p=>p.id===k), last=db.events.find(z=>z.ref===k);
   if(u)editor({ref:k,origin:'role',title:u.name,summary:'الصلاحية الحالية · '+(u.admin?'مدير':'عضو'),stage:last?.state||'pending',rev:last?.rev,last,due:last?.due});
  }
+ if(a==='weights')configureMatch();
+ if(a==='conditions'&&x)configureMatch(x);
  if(a==='tools')liveTools(x);
  if(a==='csv'){
   const csv=[['المؤشر','القيمة','الفترة بالأيام','تاريخ التقرير'],...reportData().map(r=>[...r,period||'الكل',db.today])].map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
