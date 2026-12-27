@@ -193,7 +193,7 @@ async function update87(op,payload={}){
   if(seq!==reliefSeq)return;
   failed87=true;
   if(pane==='relief')paint();
-  if(op!=='list')notify(ex.status===409?'تحقق من التفرغ والدعوات المتداخلة وحالة الموعد.':ex.status===429?'بلغت حد الدعوات خلال ساعة.':'تعذّر تأكيد العملية. حدّث الدعوات قبل المحاولة مجدداً.');
+  if(op!=='list')notify(ex.reason==='EX097' ? 'هذا الإجراء موقوف لحسابك. يمكنك مراسلة الإدارة للمراجعة.' : ex.status===409?'تحقق من التفرغ والدعوات المتداخلة وحالة الموعد.':ex.status===429?'بلغت حد الدعوات خلال ساعة.':'تعذّر تأكيد العملية. حدّث الدعوات قبل المحاولة مجدداً.');
  }finally{if(seq===reliefSeq)changing=false;}
 }
 function reliefAct({arg,extra}){

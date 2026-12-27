@@ -184,7 +184,7 @@ async function send(event) {
     }
     if (peer === id && byId('chatLog')) byId('chatLog').lastHTML = null;
   } catch (error) {
-    if (started === generation) notify(error.status === 429 ? 'انتظر دقيقة قبل إعادة المحاولة.' : 'تعذّر تأكيد الإرسال. احتفظنا بمسودتك حتى تعيد المحاولة.');
+    if (started === generation) notify(error.reason==='EX097' ? 'هذا الإجراء موقوف لحسابك. يمكنك مراسلة الإدارة للمراجعة.' : error.status === 429 ? 'انتظر دقيقة قبل إعادة المحاولة.' : 'تعذّر تأكيد الإرسال. احتفظنا بمسودتك حتى تعيد المحاولة.');
   } finally {
     if (started === generation) {
       sending.delete(id);

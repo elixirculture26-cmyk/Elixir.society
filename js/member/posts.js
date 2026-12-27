@@ -321,7 +321,7 @@ async function submitPost() {
     form.info = '';
     notify(done);
   } catch (error) {
-    if (started === version) report('لم نتأكد من الحفظ. ' + reason(error));
+    if (started === version) report(error.reason==='EX097' ? 'هذا الإجراء موقوف لحسابك. يمكنك مراسلة الإدارة للمراجعة.' : 'لم نتأكد من الحفظ. ' + reason(error));
   } finally {
     if (started === version) {
       sending = false;

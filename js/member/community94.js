@@ -38,7 +38,7 @@ export async function load94(op='load',args={}){
  }catch(e){
   if(n!==seq)return;
   failed=true;
-  if(op!=='load')notify(e.status===409?'يوجد طلب سابق. راجع شبكة العلاقات.':'تعذّر الحفظ. تحقق من ظهور الملفين والاتصال.');
+  if(op!=='load')notify(e.reason==='EX097' ? 'هذا الإجراء موقوف لحسابك. يمكنك مراسلة الإدارة للمراجعة.' : e.status===409?'يوجد طلب سابق. راجع شبكة العلاقات.':'تعذّر الحفظ. تحقق من ظهور الملفين والاتصال.');
  }finally{if(n===seq){busy=false;draw94();}}
 }
 export function draw94(total=messages){

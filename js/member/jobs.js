@@ -191,7 +191,7 @@ async function mutate(op, args, fromDialog = false) {
     notify(doneMessages[op] || 'تم تحديث الطلب.');
   } catch (error) {
     if (started !== version) return;
-    const text = error.reason === '23P01' ? 'يتعارض هذا الموعد مع حجز مثبّت لك.' : error.reason === '23505' ? 'سبق التقديم على هذه الفرصة.' : 'تعذّر تأكيد العملية. حدّث القائمة وتأكد من حالة الفرصة والاتصال.';
+    const text = error.reason==='EX097' ? 'هذا الإجراء موقوف لحسابك. يمكنك مراسلة الإدارة للمراجعة.' : error.reason === '23P01' ? 'يتعارض هذا الموعد مع حجز مثبّت لك.' : error.reason === '23505' ? 'سبق التقديم على هذه الفرصة.' : 'تعذّر تأكيد العملية. حدّث القائمة وتأكد من حالة الفرصة والاتصال.';
     if (fromDialog && byId('jobError')) byId('jobError').textContent = text;
     else notify(text);
   } finally {

@@ -1,3 +1,4 @@
+import {permissions97} from './permissions97.js';
 import {credentials94} from './credentials94.js';
 import { configureMatch } from './matching86.js';
 import './main.js';
@@ -57,7 +58,7 @@ function render(){
  $('kpis').innerHTML='<div class="metrics85">'+counters.map(([label,count,key])=>`<button type="button" data-act="metric" data-key="${key}">${label}<b>${count}</b></button>`).join('')+'</div>'+card('أولوية اليوم',rows.filter(x=>activeDue(x)||x.state==='pending'&&x.stage==='pending').slice(0,5).map(line).join('')||'لا توجد مراجعات عاجلة.')+card('اختصارات',`<div class="row">${btn('مسودة جديدة','draft','',true)}${btn('مركز المراجعة','metric','2')}${btn('تقرير النشاط','metric','7')}</div>`);
  }
  if(active===1){
- $('roles').innerHTML=card('صلاحيات الحسابات',`<p>المدير يدير المنشورات والمصادر والبلاغات والدعم. العضو يستخدم الخدمات المهنية. تغيير الصلاحيات هنا يُسجَّل كمقترح للمراجعة فقط.</p>${btn("طلبات التحقق","credentials")}<label>بحث في الحسابات<input id="roleQ" type="search"></label><div id="roleList"></div>`);
+ $('roles').innerHTML=card('صلاحيات الحسابات',`<p>اختر «تعديل الصلاحيات» لتحديد الخدمات المتاحة لكل عضو. تُطبّق التغييرات بعد الحفظ ولا تمنح دخولاً إلى الإدارة.</p>${btn("طلبات التحقق","credentials")}<label>بحث في الحسابات<input id="roleQ" type="search"></label><div id="roleList"></div>`);
  $('roleQ').oninput=roleList;roleList();
  }
  if(active===2){filters();list();}
@@ -65,7 +66,7 @@ function render(){
  if(active===7)stats();
 }
 function roleList(){
- $('roleList').innerHTML=db.people.filter(u=>u.name.includes($('roleQ').value.trim())).map(u=>`<div class="line85"><div>${e(u.name)} · ${u.active?'نشط':'غير نشط'}<br><small>${e(u.id.slice(0,8))}</small></div>${chip(u.admin?'مدير':'عضو')}${btn('التوثيق والمؤسسون','credentials',u.id)}${btn('مراجعة الصلاحية','role',u.id)}</div>`).join('')||'لا توجد نتائج.';
+ $('roleList').innerHTML=db.people.filter(u=>u.name.includes($('roleQ').value.trim())||u.id.startsWith($('roleQ').value.trim().toLowerCase())).map(u=>`<div class="line85"><div>${e(u.name)} · ${u.active?'نشط':'غير نشط'}<br><small>${e(u.id.slice(0,8))}</small></div>${chip(u.admin?'مدير':'عضو')}${btn('التوثيق والمؤسسون','credentials',u.id)}${u.admin?'':btn('تعديل الصلاحيات','role',u.id,true)}</div>`).join('')||'لا توجد نتائج.';
 }
 function line(x){
  return `<div class="line85"><div><b>${e(x.title)}</b><br><small>${e(kind(x))} · ${e(x.area||origins[x.origin])} ${x.due?' · '+e(x.due):''}</small></div>${chip(status[x.stage],activeDue(x)?'late':'')}${btn('مراجعة','edit',x.ref)}</div>`;
@@ -208,10 +209,7 @@ document.addEventListener('click',ev=>{
  if(a==='edit'&&x)editor(x);
  if(a==='draft')editor({origin:'draft',area:'دمشق',stage:'draft'});
  if(a==='credentials')credentials94(db.people,db.people.find(p=>p.id===k));
- if(a==='role'){
-  const u=db.people.find(p=>p.id===k), last=db.events.find(z=>z.ref===k);
-  if(u)editor({ref:k,origin:'role',title:u.name,summary:'الصلاحية الحالية · '+(u.admin?'مدير':'عضو'),stage:last?.state||'pending',rev:last?.rev,last,due:last?.due});
- }
+ if(a==='role')permissions97(db.people.find(p=>p.id===k));
  if(a==='weights')configureMatch();
  if(a==='conditions'&&x)configureMatch(x);
  if(a==='tools')liveTools(x);
