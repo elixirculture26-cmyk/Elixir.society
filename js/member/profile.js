@@ -6,6 +6,7 @@ import { loadDirectory, resetDirectory } from '../shared/directory.js';
 import { store, saveLocal } from './store.js';
 import { api, version } from './session.js';
 import { reason } from './messages.js';
+import { professionalName, cleanName } from './rank84.js';
 import { nameProblem } from './names.js';
 import { render } from './shell.js';
 
@@ -33,7 +34,7 @@ export function resetPicture() {
 export function welcome() {
   const name = String(store.member.user_metadata?.display_name || '').trim();
   byId('memberPhoto').innerHTML = avatar(picture, name);
-  byId('identity').textContent = 'أهلاً بك، ' + (name || 'زميلنا');
+  byId('identity').textContent = 'أهلاً بك، ' + (professionalName(store.member.user_metadata,name) || 'زميلنا');
 }
 
 export async function loadPicture() {
@@ -91,7 +92,7 @@ export function openProfile() {
   openModal(`<form id="profileForm"><h2>تعديل الملف المهني</h2><p>يمكنك ترك الحقول الاختيارية فارغة. لا تُدخل بيانات مرضى أو أرقام وثائق.</p>
     <fieldset><legend>الصورة الشخصية</legend><div class="person"><div id="photoPreview" class="avatar large">${avatar(picture, profile.name)}</div><div class="row">${button('اختيار صورة', 'pickPhoto')}${button('إزالة الصورة', 'clearPhoto', { cls: 'quiet mini' })}<input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></div></div>
     <small id="photoHint" role="status">اختر صورة حتى 10 ميغابايت. تُقص من الوسط وتظهر للأعضاء حسب خصوصية ملفك.</small></fieldset>
-    ${group('الهوية المهنية', field('pName', 'الاسم المهني *', member.user_metadata?.display_name, 80, { required: true }) + field('pRole', 'المسمى المهني', profile.role, 80) + field('pCity', 'المحافظة', profile.city, 60) +
+    ${group('الهوية المهنية', `<label><input id="profileDoctor" type="checkbox" ${professionalName(member.user_metadata,profile.name).startsWith('د. ') ? 'checked':''}> صيدلي/ة · أظهر «د.» في الرئيسية</label>` + field('pName', 'الاسم المهني *', member.user_metadata?.display_name, 80, { required: true }) + field('pRole', 'المسمى المهني', profile.role, 80) + field('pCity', 'المحافظة', profile.city, 60) +
       `<label>ظهور أول ثلاثة حقول في الدليل<select id="pPrivacy"><option value="members">للأعضاء</option><option value="private" ${profile.privacy === 'private' ? 'selected' : ''}>خاص</option></select></label>`)}
     <label>بريد تسجيل الدخول · خاص بحسابك<input dir="ltr" type="text" readonly value="${esc(member.email || '')}"></label><small>هذا البريد لا يظهر في دليل الأعضاء أو على منشوراتك.</small>
     <p class="muted">التفاصيل التالية تُحفظ في حسابك ولا تُعرض في دليل الأعضاء. اسم صاحب المنشور يظهر على منشوراته.</p>${detail('bio')}
@@ -167,8 +168,10 @@ async function saveProfile(event) {
     extra[key] = readHistory(key);
     if (!extra[key]) return;
   }
-  const [name, role, city] = ['pName', 'pRole', 'pCity'].map(id => byId(id).value.trim());
+  const [rawName, role, city] = ['pName', 'pRole', 'pCity'].map(id => byId(id).value.trim());
   const privacy = byId('pPrivacy').value;
+  const doctor = byId('profileDoctor').checked;
+  const name = doctor ? cleanName(rawName) : rawName;
   const invalidName = nameProblem(name);
   if (invalidName) return void (error.textContent = invalidName);
 
@@ -178,7 +181,7 @@ async function saveProfile(event) {
   controls.forEach(control => { control.disabled = true; });
   let detailsSaved = false;
   try {
-    const user = await api('/auth/v1/user', 'PUT', { data: { display_name: name, elixir_profession: role, elixir_city: city, elixir_visibility: privacy, elixir_profile75: extra } });
+    const user = await api('/auth/v1/user', 'PUT', { data: { display_name: name, elixir_doctor: doctor, elixir_profession: role, elixir_city: city, elixir_visibility: privacy, elixir_profile75: extra } });
     if (started !== version) return;
     store.member = user;
     Object.assign(store.data.profile, extra, { name, role, city, privacy });

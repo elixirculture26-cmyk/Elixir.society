@@ -138,3 +138,19 @@ footer { padding-block: var(--s4) var(--s6); }
   .sheet::backdrop { display: none; }
   #resume { padding: 0; border: 0; }
 }
+
+/* فرص العمل والتفرغ */
+.mx { margin-block: 1rem; overflow-wrap: anywhere; min-width: 0; }
+.mx article { padding-block: 1rem; border-top: 1px solid var(--line); margin-top: .8rem; }
+.mx article h3,.mx p { margin-block: .5rem; }
+.mx article small { display:block; margin-bottom:.55rem; color:var(--muted); }
+.mx .row { flex-wrap:wrap; gap:.45rem; }
+.mxTime { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)) auto; gap:.4rem; align-items:center; }
+.mxTime input,.mxTime select,.mx label { min-width:0; max-width:100%; }
+#guestIntro,#matchAlert { text-align:center; }
+#guestIntro:not(:empty),#matchAlert:not(:empty) { margin-top:1rem; }
+@media(max-width:600px){
+ .mxTime {grid-template-columns:repeat(2,minmax(0,1fr)); border-bottom:1px solid var(--line); margin-bottom:.8rem;}
+ .mxTime label:first-child {grid-column:1/-1;}
+ .mxTime button {margin-bottom:.6rem;}
+}

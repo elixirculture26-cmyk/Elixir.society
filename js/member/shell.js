@@ -1,3 +1,5 @@
+import { professionalName } from './rank84.js';
+import { matchPanel, mountMatches, filterGuest } from './match84.js';
 import { byId, button, chip, esc } from '../core/dom.js';
 import { avatar } from '../core/avatar.js';
 import { notify } from '../core/overlay.js';
@@ -77,7 +79,7 @@ function drawNav() {
 function drawSides() {
   const { member, data } = store;
   const { profile } = data;
-  byId('left').innerHTML = !member ? '' : `<section class="side-block"><div class="person"><div class="avatar">${avatar(picture, profile.name)}</div><div class="person-text"><b>${esc(profile.name)}</b><div class="muted">${esc([profile.role, profile.city].filter(Boolean).join(' · '))}</div></div></div>
+  byId('left').innerHTML = !member ? '' : `<section class="side-block"><div class="person"><div class="avatar">${avatar(picture, profile.name)}</div><div class="person-text"><b>${esc(professionalName(member.user_metadata,profile.name))}</b><div class="muted">${esc([profile.role, profile.city].filter(Boolean).join(' · '))}</div></div></div>
     ${profile.bio ? `<p class="muted clamp">${esc(profile.bio)}</p>` : ''}${chip('غير موثق — تجريبي')}
     <dl class="facts"><div><dt>اتصالاتي</dt><dd>${data.connections.length}</dd></div><div><dt>طلباتي</dt><dd id="sentCount">${sentCount()}</dd></div></dl>
     ${button('تعديل ملفي', 'openProfile', { cls: 'alt wide' })}</section>
@@ -93,6 +95,7 @@ const external = () => `<div id="externalContent">${content.page()}</div>`;
 function sectionHTML() {
   const { tab, member } = store;
   if (!member) {
+    if (['feed','jobs','discover'].includes(tab)) return '<div id="publicOffers"></div>';
     return `<section class="card"><h2>مرحباً بك في Elixir</h2><p>سجّل الدخول لعرض الأعضاء والمنشورات وتقديم طلبات النشر.</p>${button('الدخول إلى حسابي', 'openLogin', { cls: '' })}</section>`;
   }
   if (tab === 'saved') {
@@ -111,7 +114,8 @@ export function render() {
   drawSides();
   byId('profileButton').hidden = byId('greeting').hidden = !member;
   if (!member) byId('accountMenu').open = false;
-  byId('main').innerHTML = sectionHTML();
+  byId('main').innerHTML = (member && ['feed','jobs'].includes(tab) ? matchPanel() : '') + sectionHTML();
+  mountMatches();
   if (member && tab === 'messages') chat.refresh();
   if (member && showsPosts(tab)) paintPosts();
   drawAlerts();
@@ -140,7 +144,7 @@ export function refreshCommunity({ force = false } = {}) {
 /** البحث: المنشورات والأعضاء في الخادم، وبقية المحتوى على الجهاز. */
 function search() {
   const { tab, member } = store;
-  if (!member) return;
+  if (!member) return filterGuest();
   if (tab === 'messages') return chat.search();
   if (tab === 'people') return searchDirectory();
   if (byId('externalContent')) content.repaint();

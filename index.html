@@ -48,12 +48,15 @@
     <button type="button" id="messageAlert" class="alert" data-click="section" data-arg="messages" hidden></button>
   </div>
 
+  <div id="matchAlert" aria-live="polite"></div>
+  <section id="guestIntro"></section>
   <section id="account">
     <p id="intro">سجّل الدخول لنشر مشاركاتك ومتابعتها، والوصول إلى دليل الأعضاء وتجهيز سيرة ذاتية مع تقييم توافقها مع الفرصة.</p>
     <form id="login">
       <div id="nameBox" hidden>
-        <label for="displayName">اسم العرض المهني</label>
-        <input id="displayName" maxlength="80" autocomplete="name" placeholder="الاسم الذي سيظهر للزملاء">
+        <label><input id="signupDoctor" type="checkbox" checked> أنا صيدلي/ة · أضف «د.» تلقائياً</label>
+        <label for="displayName"><span id="doctorPreview">د. </span>اسم العرض المهني</label>
+        <input id="displayName" maxlength="80" autocomplete="name" placeholder="اكتب اسمك دون اللقب">
         <small>سيظهر اسم العرض للأعضاء بعد تأكيد بريدك. يمكنك إخفاء ملفك من قائمة الصورة الشخصية ← إعدادات.</small>
       </div>
       <label for="mail">البريد الإلكتروني</label>
@@ -102,7 +105,7 @@
     
     <button type="button" class="alt mini" data-click="closePolicy">العودة إلى الحساب</button>
   </details>
-  <p class="muted version">Elixir · الإصدار 8.2.0 · الحساب والمنشورات وطلبات التوظيف ومحفوظات الفرص والرسائل مرتبطة بالخادم · بقية الميزات محلية للتجربة</p>
+  <p class="muted version">Elixir · الإصدار 8.4.0 · الحساب والمنشورات وطلبات التوظيف ومحفوظات الفرص والرسائل مرتبطة بالخادم · بقية الميزات محلية للتجربة</p>
 </footer>
 
 <dialog id="modal" class="sheet"><div id="modalContent"></div></dialog>

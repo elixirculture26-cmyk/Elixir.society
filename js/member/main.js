@@ -18,6 +18,7 @@ import { api, onEnter, onLeave } from './session.js';
 import { go, openSharedItem, render, setupShell } from './shell.js';
 import { loadLocal, store } from './store.js';
 import './resume.js';
+import { refreshMatches, resetMatches } from './match84.js';
 
 configureHost({
   admin: false,
@@ -32,6 +33,7 @@ configureHost({
 });
 
 function resetFeatures() {
+  resetMatches();
   chat.reset();
   content.reset();
   resetJobs();
@@ -73,6 +75,7 @@ setupShell();
 setupChat();
 setupPulse();
 onPulse(counts => {
+  refreshMatches();
   supportDesk.showCount(Number(counts.support) || 0);
   chat.showCount(Number(counts.chat) || 0);
   noticeJobs(Number(counts.jobs) || 0);

@@ -24,7 +24,7 @@ const drafts = new Map();
 const sending = new Set();
 const pending = new Map();
 
-const openPeer = (id, name) => {
+export const openPeer = (id, name) => {
   peer = id;
   peerName = name;
   history = [];

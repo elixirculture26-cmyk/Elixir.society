@@ -5,6 +5,7 @@ import { actions } from '../core/actions.js';
 import { recovering } from '../shared/recovery.js';
 import { accountOf, enter, hasSession, leave, logout, publicCall, revokeAll, savedSession, toSession, version } from './session.js';
 import { message, reason } from './messages.js';
+import { cleanName } from './rank84.js';
 import { nameProblem } from './names.js';
 
 let registering = false;
@@ -37,13 +38,14 @@ async function submit(event) {
   if (!configured || byId('submitLogin').disabled) return;
   const email = byId('mail').value.trim();
   const password = byId('pass').value;
-  const name = byId('displayName').value.trim();
+  const doctor = byId('signupDoctor').checked;
+  const name = doctor ? cleanName(byId('displayName').value) : byId('displayName').value.trim();
   const problem = registering && registrationProblem(password, name);
   if (problem) return message(problem);
   setBusy(true);
   message('جارٍ التحقق…');
   try {
-    const account = registering ? { email, password, data: { display_name: name, policy760: policyVersion } } : { email, password };
+    const account = registering ? { email, password, data: { display_name: name, elixir_doctor: doctor, elixir_profession: doctor ? 'صيدلي' : '', policy760: policyVersion } } : { email, password };
     const body = await withCaptcha(byId('captcha'), account);
     const result = await publicCall(registering ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', 'POST', body);
     byId('pass').value = '';
@@ -101,6 +103,8 @@ async function openFromLink(hash) {
 
 export async function startAuth() {
   byId('login').onsubmit = submit;
+  byId('signupDoctor').onchange = () => { byId('doctorPreview').hidden = !byId('signupDoctor').checked; };
+  byId('displayName').onblur = e => { if (byId('signupDoctor').checked) e.target.value = cleanName(e.target.value); };
   byId('signup').onclick = () => {
     setMode(!registering);
     message('');
