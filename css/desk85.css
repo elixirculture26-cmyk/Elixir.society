@@ -1,0 +1,40 @@
+main.wrap {max-width:1340px; padding-inline:clamp(12px,3vw,42px)}
+main.wrap:has(#panel[hidden]) {max-width:610px}
+main.wrap:has(#panel:not([hidden])) > h1 {display:none}
+#account {padding-block:12px}
+#account p:empty {display:none}
+.workspace {display:grid;grid-template-columns:244px minmax(0,1fr);gap:clamp(14px,2.4vw,36px);align-items:start}
+#deskNav {display:grid;gap:5px;border-radius:20px;padding:12px;position:sticky;top:14px;background:#063f40}
+#deskNav button {background:none;color:#edf9f5;text-align:right;justify-content:flex-start;border:0;gap:10px;font-size:.92rem;padding:13px 10px}
+#deskNav span {font-size:.75rem;opacity:.72;font-variant-numeric:tabular-nums}
+#deskNav button:is([aria-current=true],:hover){background:#cdf2e6;color:#064544}
+.deskMain,.deskMain * {min-width:0;overflow-wrap:anywhere}
+.deskMain h2,.deskMain h3 {margin:.3rem 0 .65rem}
+.deskMain .card {margin:0 0 14px}
+.deskMain details>summary {padding:.6rem 0}
+.metrics85,.filter85 {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:10px;margin-bottom:16px}
+.metrics85 button {align-items:start;flex-direction:column;background:white;border:1px solid var(--line);border-radius:16px;color:var(--ink);padding:16px;text-align:right}
+.metrics85 button:hover {border-color:var(--teal)}
+.metrics85 b {color:#006d65;font-size:1.75rem;font-variant-numeric:tabular-nums}
+.metrics85 button:first-child {background:#075652;color:white}
+.metrics85 button:first-child b {color:white}
+.line85 {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
+.line85>div {flex:1 1 175px}
+.deskMain .pill {white-space:normal}
+.deskMain .late {color:#8e4600;background:#fff0d6}
+.deskMain .row {flex-wrap:wrap;gap:7px}
+.deskMain .copy85 {white-space:pre-line;line-height:1.8}
+#deskFilter .filter85 {margin:0}
+.deskMain progress {width:100%;height:10px;accent-color:var(--teal)}
+#deskEditor textarea {min-height:84px}
+#deskEditor .history85 {border-inline-start:3px solid var(--line);padding-inline-start:14px}
+#deskEditor .history85 p {margin:0 0 12px}
+@media(max-width:850px){
+.workspace{display:block}
+#deskNav{position:static;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px;padding:7px;gap:4px}
+#deskNav button{font-size:.83rem;padding:9px 5px;line-height:1.55;white-space:normal}
+#deskNav span{display:none}
+.filter85,.metrics85{grid-template-columns:repeat(2,minmax(0,1fr))}
+.metrics85 button {padding:10px;font-size:.86rem}
+.deskMain .card {padding:14px}
+}
