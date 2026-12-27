@@ -39,7 +39,8 @@ begin
  return new;
 end $$;
 
-create function public.elixir_rights10(op text,args jsonb default '{}') returns jsonb language plpgsql security definer set search_path='' as $$
+alter table elixir_directory_internal.cases10 add column reserved timestamptz;
+create or replace function public.elixir_rights10(op text,args jsonb default '{}') returns jsonb language plpgsql security definer set search_path='' as $$
 declare me uuid:=elixir_directory_internal.active83(); p uuid:=me; adm boolean;
  txt text:=trim(coalesce(args->>'text','')); k text:=args->>'kind'; d int;
  c elixir_directory_internal.cases10%rowtype; perm elixir_directory_internal.permissions97%rowtype;
@@ -79,7 +80,7 @@ begin
   insert into elixir_directory_internal.cases10(person,kind,body,actor,related,revision)
   values(me,op,case when op='delete' then 'طلب حذف الحساب' else txt end,me,c.id,case when op='appeal' and c.id is null then perm.rev end);
  elsif op='cancel' then
-  update elixir_directory_internal.cases10 set status='cancelled',decided=now() where id=(args->>'id')::uuid and person=me and status in ('open','ready');
+  update elixir_directory_internal.cases10 set status='cancelled',decided=now() where id=(args->>'id')::uuid and person=me and status in ('open','ready') and (reserved is null or reserved<now());
   if not found then raise exception 'refresh';end if;
  elsif op='decide' then
   select * into c from elixir_directory_internal.cases10 where person=p and id=(args->>'id')::uuid and status='open' for update;
@@ -95,9 +96,9 @@ begin
    end if;
   end if;
   update elixir_directory_internal.cases10 set status=case when not ok then 'rejected' when kind='delete' then 'ready' else 'accepted' end,response=txt,reviewer=me,decided=now() where id=c.id;
- elsif op='erase' then
+ elsif op='prepare_erase' then
   if adm or args->>'confirm' is distinct from 'حذف نهائي' then raise insufficient_privilege;end if;
-  select * into c from elixir_directory_internal.cases10 where person=me and kind='delete' and id=(args->>'id')::uuid and status='ready' for update;
+  select * into c from elixir_directory_internal.cases10 where person=me and kind='delete' and id=(args->>'id')::uuid and status='ready' and (reserved is null or reserved<now()) for update;
   if not found or not exists(select from jsonb_array_elements(auth.jwt()->'amr') x where x->>'method'='password' and to_timestamp((x->>'timestamp')::double precision)>=greatest(now()-interval '3 minutes',date_trunc('second',c.decided))) then raise insufficient_privilege;end if;
   if exists(select from elixir_directory_internal.cases759 where (actor=me or target=me) and reviewed is null)
    or exists(select from elixir_editorial.cases75 t left join public.elixir_posts j on j.id=t.post where me in (t.person,j.owner_id) and t.decision='open')
@@ -105,9 +106,8 @@ begin
    or exists(select from elixir_jobs_private.relief87 where me in (host,worker) and state='accepted' and ends>now())
    or exists(select from elixir_jobs_private.applications a join public.elixir_posts j on j.id=a.job join elixir_jobs_private.slots s on s.job=j.id where me in (a.person,j.owner_id) and a.stage='accepted' and s.ends>now())
   then raise sqlstate 'PT409' using message='pending obligations';end if;
-  delete from auth.users where id=me and not exists(select from public.elixir_admins where user_id=me);
-  if not found then raise insufficient_privilege;end if;
-  return '{"erased":true}';
+  update elixir_directory_internal.cases10 set reserved=clock_timestamp()+interval '60 seconds' where id=c.id;
+  return jsonb_build_object('subject',me);
  elsif op not in ('status','inspect') then raise insufficient_privilege;
  end if;
  if op in ('decide','rule') then return '{"saved":true}';end if;

@@ -108,7 +108,7 @@ actions('click',{rights10:()=>{
   const bearer=fresh.access_token;
   try{
    if(!live())return;
-   const result=await http('/rest/v1/rpc/elixir_rights10',{method:'POST',bearer,body:{op:'erase',args:{id,confirm:'حذف نهائي'}}});
+   const result=await http('/functions/v1/elixir-erase10',{method:'POST',bearer,body:{id,confirm:'حذف نهائي'}});
    if(!result?.erased)throw Error('erase');
    try{localStorage.removeItem(key)}catch{}
    if(v===version)leave('حُذف حسابك. امسح بيانات الموقع من الأجهزة الأخرى.');
