@@ -1,3 +1,4 @@
+import {booked,conflict,reliefCard} from './relief87.js';
 import { button, esc } from '../core/dom.js';
 import { actions } from '../core/actions.js';
 import { routeOf } from '../shared/routes.js';
@@ -39,7 +40,7 @@ const dayAt = index => dayOf(Date.parse(dayOf(Date.now()) + 'T12:00:00Z') + (wee
 const isMine = slot => jobState.requests.some(request => !request.incoming && request.job === slot.job && request.confirmed && request.stage === 'accepted');
 
 /** هل يتعارض الموعد مع وردية ثبّتها العضو؟ */
-export const overlaps = slot =>
+export const overlaps = slot => conflict(slot)||
   jobState.slots.some(other => other.job !== slot.job && isMine(other) && Date.parse(other.starts) < Date.parse(slot.ends) && Date.parse(other.ends) > Date.parse(slot.starts));
 
 const inDay = (slot, day) => dayOf(slot.starts) <= day && (dayOf(slot.ends) > day || (dayOf(slot.ends) === day && clockOf(slot.ends) !== '00:00'));
@@ -54,6 +55,10 @@ export function drawAgenda() {
   needPosts(slots.map(slot => slot.job));
   const rows = slots.map(slot => ({ slot, post: findPost(slot.job) }))
     .filter(({ post }) => post?.status === 'approved' && (!query || [post.body, post.author, routeOf(post.route_code).text].join(' ').toLowerCase().includes(query)));
+  if(mine)for(const slot of booked()){
+    if(days.some(day=>inDay(slot,day))&&(!query||[slot.location,slot.name,slot.area].join(' ').toLowerCase().includes(query)))rows.push({slot});
+  }
+  rows.sort((a,b)=>Date.parse(a.slot.starts)-Date.parse(b.slot.starts));
   const shown = rows.filter(({ slot }) => days.some(day => (!chosenDay || chosenDay === day) && inDay(slot, day)));
   const control = (label, action, arg, active) => button(label, action, { arg, cls: 'mini' + (active ? '' : ' alt'), attrs: active === undefined ? '' : `aria-pressed="${!!active}"` });
   const week = days.map(day => control(`<span>${weekdayOf(day)}</span><bdi>${day.slice(5)}</bdi><b>${rows.filter(({ slot }) => inDay(slot, day)).length}</b>`, 'agendaDay', day, day === chosenDay)).join('');
@@ -61,7 +66,7 @@ export function drawAgenda() {
     <div class="row filters">${control('المتاح', 'agendaMode', 'free', !mine)}${control('وردياتي المثبّتة', 'agendaMode', 'mine', mine)}</div>
     <div class="row">${control('السابق', 'agendaWeek', '-1')}${control('من اليوم', 'agendaWeek', '0')}${control('التالي', 'agendaWeek', '1')}${control('الأسبوع كاملاً', 'agendaDay', '', !chosenDay)}</div>
     <div class="week">${week}</div><small>عدد المواعيد في كل يوم. تظهر الوردية الليلية في اليومين.</small></section>` +
-    (shown.map(({ slot, post }) => `<article class="card">${period(slot)}<b>${esc(post.author)} · ${routeOf(post.route_code).text}</b><p class="post-body">${esc(post.body)}</p><div class="row">${jobButtons(post.id)}</div></article>`).join('') ||
+    (shown.map(({ slot, post }) => !post?reliefCard(slot):`<article class="card">${period(slot)}<b>${esc(post.author)} · ${routeOf(post.route_code).text}</b><p class="post-body">${esc(post.body)}</p><div class="row">${jobButtons(post.id)}</div></article>`).join('') ||
       '<section class="card empty">لا توجد مواعيد مطابقة للفترة المحددة.</section>');
 }
 

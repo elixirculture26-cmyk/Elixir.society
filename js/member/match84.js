@@ -1,3 +1,6 @@
+import {requests,booked,resetRelief,setRelief,offerInputs,invitePayload,describe,inbox} from './relief87.js';
+import {stampOf} from '../shared/time.js';
+let search87,reliefSeq=0,changing=false,failed87=false;
 import { fields,readTerms,problem,summary,labels,defaults } from '../shared/terms86.js';
 import { byId, button, esc, chip } from '../core/dom.js';
 import { actions } from '../core/actions.js';
@@ -9,7 +12,7 @@ import { content } from '../shared/content.js';
 import { go } from './shell.js';
 import { openPeer } from './chat.js';
 import { needPosts, findPost } from './posts.js';
-import { jobButtons, syncJobs } from './jobs.js';
+import { jobButtons, syncJobs, redrawJobs } from './jobs.js';
 
 
 let data, guest, serial=0, pane='', candidates=[], guestKind='all', lastNotice='', error=false;
@@ -17,9 +20,11 @@ const days=['الأحد','الاثنين','الثلاثاء','الأربعاء',
 const types={all:'الكل',job:'وظائف',shift:'ورديات'};
 const ctl=(title,act,arg='',primary=false)=>button(title,act,{arg,cls:primary?'mini':'mini alt'});
 const options=(list,v)=>Object.entries(list).map(([k,label])=>`<option value="${k}" ${String(v)===k?'selected':''}>${label}</option>`).join('');
-const rpc=(op,payload={})=>api('/rest/v1/rpc/elixir_match'+(op==='find'?'84':'86'),'POST',{op,payload});
+const rpc=(op,payload={})=>api('/rest/v1/rpc/elixir_match86','POST',{op,payload});
+const rpc87=(op,payload={})=>api('/rest/v1/rpc/elixir_relief87','POST',{op,payload});
 const expiry=x=>x.closing?'آخر موعد معلن · '+esc(x.closing):x.internal?'فرصة عضو':'تحقق من استمرار التقديم لدى المعلن';
 export function resetMatches(){
+  resetRelief();reliefSeq++;changing=failed87=false;search87=null;hideGaps=false;
   saving=false; serial++; guest=data=null; pane=lastNotice=''; candidates=[]; error=false;
   byId('matchAlert').innerHTML=''; byId('guestIntro').innerHTML='';
 }
@@ -44,7 +49,7 @@ async function preview(){
     guest=rows; filterGuest();
   }catch{root.innerHTML='تعذر تحميل الفرص. '+ctl('إعادة المحاولة','guestReload');}
 }
-export const matchPanel=()=>`<section class="card mx" id="mx"><div class="row">${ctl('مناسب لك','mxTab','list',true)}${ctl('تفضيلاتي وتفرغي','mxTab','edit')}${ctl('ابحث عن بديل','mxTab','find')}</div><div id="mxBody"></div></section>`;
+export const matchPanel=()=>`<section class="card mx" id="mx"><div class="row">${ctl('مناسب لك','mxTab','list',true)}${ctl('تفضيلاتي وتفرغي','mxTab','edit')}${ctl('أحتاج بديلاً','mxTab','find')}${ctl('دعوات البديل','mxTab','relief')}</div><div id="mxBody"></div></section>`;
 export function mountMatches(){
   if(!store.member){
     byId('guestIntro').innerHTML=byId('publicOffers')?ctl('تصفّح الفرص دون تسجيل','jumpOffers','',true):'';
@@ -53,7 +58,7 @@ export function mountMatches(){
   if(!data) refreshMatches();
   else paint();
 }
-const ranked=()=>data?rank(data,store.data.profile):[];
+const ranked=()=>data?rank({...data,busy:[...(data.busy||[]),...booked().filter(r=>!r.outgoing).map(r=>[r.starts,r.ends].map(t=>stampOf(t).replace(' ','T')+':00'))]},store.data.profile):[];
 function unread(){
   if(!data?.prefs?.alerts) return [];
   return ranked().filter(x=>(x.exact || (data.prefs.partial && !x.gaps.length && x.why.length))&&!data.seen?.includes(x.id));
@@ -61,6 +66,8 @@ function unread(){
 function alertBar(){
   const list=unread();
   byId('matchAlert').innerHTML=list.length?ctl('فرص مناسبة غير مقروءة · '+list.length,'mxTab','new',true):'';
+  const fresh=requests.filter(x=>x.unread);
+  if(fresh.length)byId('matchAlert').innerHTML+=ctl((fresh.some(x=>x.urgent&&x.state==='pending')?'دعوة طارئة':'تحديثات البديل')+' · '+fresh.length,'mxTab','relief',true);
   const key=list.map(x=>x.id).sort().join();
   if(key && key!==lastNotice && lastNotice!=='' && list.some(x=>!lastNotice.split(',').includes(x.id))) notify('لديك فرص جديدة ضمن تفضيلاتك');
   lastNotice=key||'-';
@@ -70,6 +77,7 @@ export async function refreshMatches(op='load',payload={}){
   if(!store.member || saving) return;
   const seq=++serial;
   saving=op!=='load';
+  if(!changing)update87('list');
   try{
     const state=await rpc(op,payload);
     if(seq!==serial) return;
@@ -97,20 +105,21 @@ function editor(){
  <div id="mxHours">${(p.hours||[]).map(times).join('')}</div>${ctl('+ إضافة فترة','mxAdd')}
  <label>أيام مستثناة<input id="mxOff" dir="ltr" placeholder="2027-01-03, 2027-01-05" value="${esc((p.off||[]).join(', '))}"></label>
  <label><input id="mxListed" type="checkbox" ${p.listed?'checked':''}> أنا صيدلي/ة وأوافق على الظهور في بحث البدلاء</label>
- <small>يرى الأعضاء اسمك عند توافق المنطقة والوقت ويمكنهم مراسلتك. إخفاء الملف يمنع ظهورك. لا يُعرض رقمك أو جدولك الكامل.</small>
+ <small>يمكن للأعضاء إرسال دعوة بديل مباشرة إليك، ويرون اسمك عند توافق المنطقة والوقت ويمكنهم مراسلتك. إخفاء الملف يمنع ظهورك. لا يُعرض رقمك أو جدولك الكامل.</small>
  <label><input id="mxAlerts" type="checkbox" ${p.alerts?'checked':''}> تنبيه داخل التطبيق عند وجود فرص مناسبة</label>
  <label><input id="mxPartial" type="checkbox" ${p.partial?'checked':''}> شمل المطابقات الجزئية ذات البيانات الناقصة دون تعارض معروف</label>
  <p role="alert" class="error" id="mxError"></p><button>حفظ وتحديث المطابقات</button></form>`;
 }
 function finder(){
  return `<form id="mxFind"><h3>ابحث عن صيدلي بديل</h3><label>منطقة العمل<input required minlength="2" maxlength="90" id="mxZone" placeholder="المزة"></label>
- <label>التاريخ بتوقيت دمشق<input type="date" id="mxDay" required min="${data.today}" value="${data.today}"></label>
+ <label>التاريخ بتوقيت دمشق · ضمن اليوم نفسه<input type="date" id="mxDay" required min="${data.today}" value="${data.today}"></label>
  <div class="pair"><label>من<input type="time" id="mxFrom" required></label><label>إلى<input type="time" id="mxTo" required></label></div>
- <button>بحث عن المتاحين</button><p class="muted">التفرغ معلن من العضو. تحقق من المؤهل والاتفاق قبل التثبيت.</p><div id="mxResult" role="status"></div></form>`;
+ ${offerInputs()}<button>بحث عن المتاحين</button><p class="muted">التفرغ معلن من العضو. تحقق من المؤهل والاتفاق قبل التثبيت.</p><div id="mxResult" role="status"></div></form>`;
 }
 let hideGaps=false;
 function paint(){
  const el=byId('mxBody'); if(!el)return;
+ if(pane==='relief'){el.innerHTML=(failed87?'<p role="alert">تعذر التحديث. قد تكون الحالات قديمة.</p>':'')+inbox();return;}
  if(error){el.innerHTML='تعذر التحديث. '+ctl('إعادة المحاولة','mxRetry');return;}
  if(!data){el.textContent='جارٍ جلب الفرص…';return;}
  if(pane==='edit'){el.innerHTML=editor();byId('mxForm').onsubmit=save;return;}
@@ -151,18 +160,57 @@ async function find(e){
  if(payload.end<=payload.start)return void(out.textContent='وقت النهاية يجب أن يكون بعد البداية.');
  out.textContent='جارٍ البحث…';submit.disabled=true;
  try{
-   const rows=await rpc('find',payload); if(!out.isConnected)return;
+   const rows=await rpc87('find',payload); if(!out.isConnected)return;
+   search87=payload;
    candidates=rows;
-   out.innerHTML=rows.map(r=>`<article class="between"><b>${esc(r.name)}</b>${ctl('مراسلة','mxChat',r.id)}</article>`).join('')||'لا يوجد بديل متاح وفق الشروط المحددة.';
+   out.innerHTML=rows.length?'<p>الأولوية لتطابق المنطقة بدقة ثم تفضيل الورديات. يُعرض الأجر على المدعو ليقرر.</p>'+rows.map(r=>`<article class="row"><b>${esc(r.name)}</b>${ctl('إرسال دعوة','reliefAct',r.id,true)}${ctl('مراسلة','mxChat',r.id)}</article>`).join(''):'<p>لا يوجد بديل متاح بهذه الشروط. جرّب اسم الحي وحده أو غيّر الموعد. يظهر فقط من فعّل الظهور في بحث البدلاء وحدّد تفرغه.</p>'+ctl('ضبط تفرغي كبديل','mxTab','edit');
  }catch{out.textContent='تعذر البحث. اختر موعداً مستقبلياً خلال 180 يوماً وتأكد من الاتصال.';}
  finally{submit.disabled=false;}
 }
+async function update87(op,payload={}){
+ const seq=++reliefSeq;
+ changing=op!=='list';
+ try{
+  const rows=await rpc87(op,payload);
+  if(seq!==reliefSeq)return;
+  const previous=JSON.stringify(requests);
+  setRelief(rows);failed87=false;
+  if(op==='invite'){pane='relief';notify('أُرسلت الدعوة إلى صندوق البديل');}
+  else if(op!=='list'&&op!=='seen')notify('تم تحديث حالة الوردية');
+  alertBar();
+  if(pane==='relief'||data&&['list','new'].includes(pane))paint();
+  if(previous!==JSON.stringify(rows))redrawJobs();
+ }catch(ex){
+  if(seq!==reliefSeq)return;
+  failed87=true;
+  if(pane==='relief')paint();
+  if(op!=='list')notify(ex.status===409?'تحقق من التفرغ والدعوات المتداخلة وحالة الموعد.':ex.status===429?'بلغت حد الدعوات خلال ساعة.':'تعذّر تأكيد العملية. حدّث الدعوات قبل المحاولة مجدداً.');
+ }finally{if(seq===reliefSeq)changing=false;}
+}
+function reliefAct({arg,extra}){
+ if(changing)return;
+ if(extra==='list')return update87('list');
+ if(extra==='seen')return update87('seen',{ids:requests.filter(r=>r.unread).slice(0,90).map(r=>r.id+r.state)});
+ if(!extra){
+  const c=candidates.find(r=>r.id===arg),q=search87;
+  if(!c||!q||q.date!==byId('mxDay').value||q.area!==byId('mxZone').value.trim()||q.start!==byId('mxFrom').value||q.end!==byId('mxTo').value)return notify('تغيّرت الشروط. أعد البحث أولاً.');
+  const payload=invitePayload(arg,q);
+  if(!payload)return notify('أدخل اسم الصيدلية والعنوان وأجراً موجباً للوردية.');
+  if(confirm(describe(payload,c.name)))update87('invite',payload);
+  return;
+ }
+ const r=requests.find(x=>x.id===arg);if(!r)return;
+ if(extra==='chat')return openPeer(r.peer,r.name);
+ const question={accept:'تثبيت الوردية ورفض أي دعوات متداخلة تلقائياً؟',decline:'رفض هذه الدعوة؟',cancel:'إلغاء هذا الموعد وإبلاغ الطرف الآخر؟'};
+ if(question[extra]&&confirm(r.name+' · '+stampOf(r.starts)+' · '+question[extra]))update87(extra,{id:r.id});
+}
 actions('click',{
+ reliefAct,
  guestKind:({arg})=>{guestKind=arg;filterGuest();},
  guestReload:()=>{guest=null;preview();},
  jumpOffers:()=>byId('publicOffers')?.scrollIntoView({block:'center'}),
  guestItem:({arg})=>{history.replaceState(null,'','#item='+arg);byId('mail').focus();},
- mxTab:({arg})=>{pane=arg;if(!byId('mx'))go('jobs');else paint();byId('mx')?.scrollIntoView({block:'nearest'});},
+ mxTab:({arg})=>{pane=arg;if(arg==='relief'&&!changing)update87('list');if(!byId('mx'))go('jobs');else paint();byId('mx')?.scrollIntoView({block:'nearest'});},
  mxAdd:()=>{if(byId('mxHours').children.length<28)byId('mxHours').insertAdjacentHTML('beforeend',times());else notify('الحد 28 فترة أسبوعياً');},
  mxRemove:({node})=>node.closest('.mxTime').remove(),
  mxChat:({arg})=>{const c=candidates.find(r=>r.id===arg);if(c)openPeer(c.id,c.name);},
