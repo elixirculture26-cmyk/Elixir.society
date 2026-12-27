@@ -34,7 +34,7 @@ function card(member) {
   const edit = member.is_me && !admin ? button('تعديل ملفي', 'openProfile') : '';
   return `<article class="card person"><div class="avatar" data-photo="${esc(member.contact || '')}">${avatar(photoOf(member), member.display_name)}</div>
     <div class="person-text"><b>${esc(member.display_name)}</b>${member.is_me ? ' <span class="pill">أنت</span>' : ''}${member.hidden ? ' <span class="pill">خاص</span>' : ''}
-    <div class="muted">${esc([member.profession, member.city].filter(Boolean).join(' · '))}</div></div>${contact}${edit}</article>`;
+    <div class="muted">${esc([member.profession, member.city].filter(Boolean).join(' · '))}</div></div>${!admin&&member.badges94?'<small>'+esc(member.badges94)+'</small>':''}${contact?button('تواصل مهني','hub94',{arg:'connect',extra:member.contact}):''}${contact}${edit}</article>`;
 }
 
 export function directoryHTML() {
@@ -84,6 +84,13 @@ export async function loadDirectory({ more = false } = {}) {
     const page = await host.api('/rest/v1/rpc/elixir_directory83', 'POST', { q: query, skip: members.length });
     if (current !== serial) return;
     if (!Array.isArray(page?.rows)) throw new Error('directory');
+    if(!host.admin){
+      const ids=page.rows.map(x=>x.contact).filter(isId);
+      const badges=ids.length?await host.api('/rest/v1/rpc/elixir_community94','POST',{op:'badges',args:{ids}}).catch(()=>[]):[];
+      if(current!==serial)return;
+      for(const row of page.rows)row.badges94=badges.filter(x=>x.id===row.contact).map(x=>({identity:'✓ الهوية',degree:'✓ الشهادة',founder:'★ عضو مؤسس'})[x.kind]).join(' · ');
+      page.rows.sort((a,b)=>Number(b.is_me)-Number(a.is_me)||Number(b.badges94.includes('★'))-Number(a.badges94.includes('★')));
+    }
     members = [...members, ...page.rows];
     total = Number(page.total) || 0;
     state = 'ready';

@@ -1,3 +1,4 @@
+import {applicationText} from './resume.js';
 import { byId, button, chip, esc } from '../core/dom.js';
 import { closeModal, notify, openModal } from '../core/overlay.js';
 import { actions } from '../core/actions.js';
@@ -80,12 +81,7 @@ export function jobPanel() {
   const inView = request => (jobView === 'alerts' ? request.unread : jobView === 'inbox' ? request.incoming : !request.incoming);
   const rows = (jobState?.requests || []).filter(inView)
     .filter(r => !query || [r.title, r.place, r.name, r.note].join(' ').toLowerCase().includes(query));
-  const cards = rows.map(request => {
-    const slot = slotFor(request.job);
-    return `<article class="card"><div class="between">${chip(request.incoming ? 'طلب وارد' : 'طلب أرسلته')}${chip(request.open ? progressOf(request, slot) : 'الفرصة غير متاحة')}</div>
-      <h3>${esc(request.title)}</h3><p>${esc(request.place)}</p>${period(slot)}<p><b>${esc(request.name)}</b></p>
-      ${request.note ? `<p class="post-body">${esc(request.note)}</p>` : ''}<p class="muted">${trail(request)}</p><div class="row">${requestButtons(request, slot)}</div></article>`;
-  }).join('');
+  const cards = rows.map(requestCard).join('');
   return `<div class="between section-head"><h2>${{ alerts: 'الإشعارات الجديدة', sent: 'طلباتي', inbox: 'طلبات على فرصي' }[jobView]}</h2>${button('تحديث', 'syncJobs')}</div>` +
     (cards || `<section class="card empty">${jobState ? 'لا توجد نتائج حالياً.' : 'جارٍ التحقق من طلباتك…'}</section>`);
 }
@@ -162,12 +158,15 @@ function openContactForm(op, id) {
   if (!post) return;
   openModal(`<form id="contactForm"><h2>${apply ? 'التقديم على فرصة' : 'تفعيل التقديم'}</h2><p><b>${esc(post.body.split('\n').slice(0, 2).join(' · '))}</b></p>${period(slotFor(id))}<p>${esc(post.author)}</p>${phoneField('contactNumber')}
     ${apply ? '<label>نبذة مهنية لصاحب الفرصة (اختياري)<textarea id="jobNote" rows="4" maxlength="600" placeholder="خبرتك وتوقيت تفرغك، دون بيانات اتصال"></textarea></label><p class="muted">سيصل اسم العرض والنبذة إلى ناشر الفرصة. يظهر اسمك وحالة الطلب وتوقيته للإدارة. يمكنك التقديم مرة واحدة.</p>' : ''}
-    <p id="jobError" class="error" role="alert"></p><div class="form-actions"><button>${apply ? 'إرسال الطلب' : 'حفظ الرقم'}</button>${button('إلغاء', 'closeModal', { cls: 'alt' })}</div></form>`);
+    ${apply?`<details><summary>مراجعة وإرفاق سيرة ذاتية</summary><p>راجع النسخة قبل الإرسال. لا تضف أرقاماً أو بيانات اتصال. يستطيع ناشر الفرصة قراءتها أثناء دراسة الطلب وبعد القبول حتى سحب الطلب أو إغلاق الفرصة.</p><textarea id="attach94" rows="10" maxlength="12000">${esc(applicationText())}</textarea><label><input id="consent94" type="checkbox"> أوافق على إرفاق النسخة أعلاه بهذا الطلب</label></details>`:''}
+    <p id="jobError"  class="error" role="alert"></p><div class="form-actions"><button>${apply ? 'إرسال الطلب' : 'حفظ الرقم'}</button>${button('إلغاء', 'closeModal', { cls: 'alt' })}</div></form>`);
   byId('contactForm').onsubmit = event => {
     event.preventDefault();
     const phone = parsePhone(byId('contactNumber').value);
     if (!phone) return void (byId('jobError').textContent = 'أدخل رقماً صحيحاً مثل 09 متبوعاً بثمانية أرقام، أو رقماً دولياً.');
-    mutate(op, { job: id, phone, note: byId('jobNote')?.value.trim() || '' }, true);
+    const value=apply&&byId('consent94').checked?byId('attach94').value.trim():'';
+    if(apply&&byId('consent94').checked&&(value.length<10||value.length>12000||/@|https?:|[0-9٠-٩]{7}/i.test(value)))return void(byId('jobError').textContent='راجع السيرة وأزل بيانات التواصل. الطول من 10 إلى 12000 حرف.');
+    mutate(op, { job: id, phone, value, note: byId('jobNote')?.value.trim() || '' }, true);
   };
 }
 
@@ -184,7 +183,7 @@ async function mutate(op, args, fromDialog = false) {
   serial++;
   const started = version;
   try {
-    const state = await jobRpc(op, args);
+    const state = op==='apply'&&args.value ? await api('/rest/v1/rpc/elixir_community94','POST',{op,args}) : await jobRpc(op, args);
     if (started !== version) return;
     accept(state);
     if (fromDialog) closeModal();
@@ -206,3 +205,21 @@ export function noticeJobs(count) {
 }
 
 actions('click', { job: runJob, syncJobs: () => syncJobs({ force: true }), jobView: ({ arg }) => switchJobs(arg) });
+
+export function requestCard(request){
+    const slot = slotFor(request.job);
+    return `<article class="card"><div class="between">${chip(request.incoming ? 'طلب وارد' : 'طلب أرسلته')}${chip(request.open ? progressOf(request, slot) : 'الفرصة غير متاحة')}</div>
+      <h3>${esc(request.title)}</h3><p>${esc(request.place)}</p>${period(slot)}<p><b>${esc(request.name)}</b></p>
+      ${request.note ? `<p class="post-body">${esc(request.note)}</p>` : ''}<p class="muted">${trail(request)}</p><div class="row">${requestButtons(request, slot)}${button('عرض السيرة إن وُجدت','cv94',{arg:request.id})}</div></article>`;
+
+}
+
+actions('click',{cv94:async({arg})=>{
+ const v=version;
+ try{
+  const body=await api('/rest/v1/rpc/elixir_community94','POST',{op:'cv',args:{id:arg}});
+  if(v!==version)return;
+  if(!body)return notify('لا توجد سيرة مرفقة متاحة لهذا الطلب.');
+  openModal(`<h2>السيرة المرفقة</h2><p class="post-body">${esc(body)}</p>${button('إغلاق','closeModal')}`);
+ }catch{if(v===version)notify('تعذر فتح السيرة.');}
+}});

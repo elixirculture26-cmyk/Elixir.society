@@ -154,3 +154,11 @@ footer { padding-block: var(--s4) var(--s6); }
  .mxTime label:first-child {grid-column:1/-1;}
  .mxTime button {margin-bottom:.6rem;}
 }
+
+#hubBar { margin-block: .6rem; gap:.45rem; flex-wrap:wrap }
+#hubPanel, #shared94, #mine94 { overflow-wrap:anywhere; min-width:0 }
+#hubPanel:not(:empty), #shared94:not(:empty) { margin-bottom:1rem }
+#hubPanel article { margin-block:.8rem; border-inline-start:3px solid var(--teal-deep); padding-inline-start:1rem }
+#hubPanel .row, #mine94 .row, #shared94 .row { flex-wrap:wrap; gap:.45rem; margin-block:.45rem }
+#hubPanel h2 { font-size:1.2rem }
+#attach94 { width:100%; min-height:12rem }

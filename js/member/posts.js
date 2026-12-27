@@ -1,3 +1,4 @@
+import {observe94,share94} from './community94.js';
 import { fields,readTerms,problem as termsProblem,summary } from '../shared/terms86.js';
 import { byId, button, chip, dateTime, esc, isId } from '../core/dom.js';
 import { notify } from '../core/overlay.js';
@@ -106,7 +107,7 @@ export function memberFeed() {
     .map(([code, label]) => button(label, 'filterPosts', { arg: code, cls: 'mini' + (active === code ? '' : ' alt'), attrs: `aria-pressed="${active === code}"` })).join('');
   return `${jobTop}<div class="compose-bar"><details class="compose" data-toggle="compose" ${form.open ? 'open' : ''}><summary>＋ إضافة منشور في ${name}</summary>${postForm(tab)}</details>
     <button type="button" class="refresh alt" data-click="refreshCommunity">${icon('refresh')}<span>تحديث</span></button></div>
-    <h2>${tab === 'feed' ? 'آخر المنشورات' : 'منشورات الأعضاء · ' + name}</h2><div class="row filters">${filterButtons}</div><div id="items"></div>${withExternal.includes(tab) ? external : ''}`;
+    <h2>${tab === 'feed' ? 'آخر المنشورات' : 'منشورات الأعضاء · ' + name}</h2><div class="row filters">${tab==='feed'?button('منشوراتي','hub94',{arg:'mine',cls:'mini'}):''}${filterButtons}</div><div id="items"></div>${withExternal.includes(tab) ? external : ''}`;
 }
 
 const searchTerm = () => byId('search').value.trim().toLowerCase();
@@ -161,10 +162,10 @@ function postCard(post) {
     else if (tab === 'feed' && routeOf(post.route_code).key === 'jobs') tools = button('فتح الوظائف والورديات', 'jobView', { arg: 'browse', cls: 'mini' });
     tools += button('إبلاغ', 'reportPost', { arg: id, cls: 'quiet mini' });
   }
-  return `<article class="card post"><header class="person"><div class="avatar small">${esc(Array.from(post.author || 'ع')[0])}</div>
+  return `<article class="card post" ${post.status==='approved'&&isId(id)?'data-view="'+id+'"':''}><header class="person"><div class="avatar small">${esc(Array.from(post.author || 'ع')[0])}</div>
     <div class="person-text"><b>${esc(post.author)}</b><div class="muted">${esc(routeOf(post.route_code).text)} · <time>${esc(dateTime(post.created_at))}</time></div></div>
     ${post.status === 'approved' ? '' : chip(postStatus[post.status] || 'قيد التحقق', post.status)}</header>
-    ${jobs ? period(slotFor(id)) : ''}<p class="post-body">${esc(post.body)}</p>${tools ? `<div class="row">${tools}</div>` : ''}</article>`;
+    ${jobs ? period(slotFor(id)) : ''}<p class="post-body">${esc(post.body)}</p>${post.status==='approved'&&routeOf(post.route_code).key==='jobs'?share94(id):''}${tools ? `<div class="row">${tools}</div>` : ''}</article>`;
 }
 
 function emptyText() {
@@ -182,6 +183,7 @@ export function paintPosts() {
   const rows = showsSaved() ? savedPosts() : (list?.ids || []).map(findPost).filter(Boolean);
   root.innerHTML = (rows.map(postCard).join('') || `<p class="card empty" role="status">${esc(emptyText())}</p>`) +
     (list?.more ? button('عرض المزيد من المنشورات', 'morePosts', { cls: 'alt wide' }) : '');
+  observe94(root);
 }
 
 const fetchPosts = query => api(`/rest/v1/elixir_posts?select=${columns}&order=created_at.desc,id.desc${query}`);
@@ -363,3 +365,9 @@ actions('change', {
   },
 });
 actions('toggle', { compose: ({ node }) => { formFor(store.tab).open = node.open; } });
+
+export function homeFilter(value,force){
+ if(!force&&filters.feed)return;
+ filters.feed=value;
+ if(store.tab==='feed'&&(force||value!=='all')){render();reloadPosts();}
+}

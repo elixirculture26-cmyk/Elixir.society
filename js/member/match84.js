@@ -1,3 +1,4 @@
+import {draw94,share94} from './community94.js';
 import {requests,booked,resetRelief,setRelief,offerInputs,invitePayload,describe,inbox} from './relief87.js';
 import {stampOf} from '../shared/time.js';
 let search87,reliefSeq=0,changing=false,failed87=false;
@@ -34,9 +35,14 @@ export function filterGuest(){
   const term=byId('search').value.trim().toLowerCase();
   const focus=new URLSearchParams(location.hash.slice(1)).get('item');
   const list=guest.filter(x=>(guestKind==='all'||x.kind===guestKind)&&[x.title,x.area].join(' ').toLowerCase().includes(term)).sort((a,b)=>Number(b.id===focus)-Number(a.id===focus));
+  if(focus){
+   const x=guest.find(r=>r.id===focus);
+   root.innerHTML=`<section class="card"><h2>${x?esc(x.title):'المعاينة غير متاحة'}</h2>${x?chip(x.kind==='shift'?'وردية':'وظيفة')+' '+esc(x.area)+'<p>نهاية العرض '+esc(x.expires)+'</p>'+share94(x.id,false):''}${ctl('الدخول للتفاصيل','guestItem',focus)}<a href="#">كل الفرص</a></section>`;
+   return;
+  }
   root.innerHTML=`<section class="card mx"><h2>فرص عامة · ${list.length}</h2><p>ابحث باسم المنطقة أو الوظيفة. سجّل الدخول للتفاصيل والتقديم والحفظ.</p>
    <div class="row">${Object.entries(types).map(([k,v])=>ctl(v,'guestKind',k,k===guestKind)).join('')}${ctl('تحديث','guestReload')}</div>
- ${list.map(x=>`<article>${chip(x.kind==='shift'?'وردية':'وظيفة')} ${esc(x.area)}<h3>${esc(x.title)}</h3><small>${expiry(x)} · نهاية العرض ${esc(x.expires)}</small><div>${ctl('الدخول للتفاصيل','guestItem',x.id)}</div></article>`).join('')||'<p>لا توجد نتائج مطابقة حالياً.</p>'}</section>`;
+ ${list.map(x=>`<article>${chip(x.kind==='shift'?'وردية':'وظيفة')} ${esc(x.area)}<h3>${esc(x.title)}</h3><small>${expiry(x)} · نهاية العرض ${esc(x.expires)}</small><div>${ctl('الدخول للتفاصيل','guestItem',x.id)}${share94(x.id,false)}</div></article>`).join('')||'<p>لا توجد نتائج مطابقة حالياً.</p>'}</section>`;
 }
 async function preview(){
   const root=byId('publicOffers');
@@ -70,6 +76,7 @@ function alertBar(){
   if(fresh.length)byId('matchAlert').innerHTML+=ctl((fresh.some(x=>x.urgent&&x.state==='pending')?'دعوة طارئة':'تحديثات البديل')+' · '+fresh.length,'mxTab','relief',true);
   const key=list.map(x=>x.id).sort().join();
   if(key && key!==lastNotice && lastNotice!=='' && list.some(x=>!lastNotice.split(',').includes(x.id))) notify('لديك فرص جديدة ضمن تفضيلاتك');
+  draw94();
   lastNotice=key||'-';
 }
 let saving=false;
@@ -125,7 +132,9 @@ function paint(){
  if(pane==='edit'){el.innerHTML=editor();byId('mxForm').onsubmit=save;return;}
  if(pane==='find'){el.innerHTML=finder();byId('mxFind').onsubmit=find;return;}
  const list=pane==='new'?unread():ranked().filter(x=>!hideGaps||!x.gaps.length);
- if(!pane){el.innerHTML=`<p>${data.prefs?'نتائج حسب تفضيلاتك · '+list.length:'حدّد مناطقك وتفرغك لتصلك الفرص المناسبة.'}</p>`;return;}
+ if(!pane){
+ const best=store.tab==='feed'&&data.prefs?list.filter(x=>x.exact&&x.score!=null).slice(0,3):[];
+ el.innerHTML=`<p>${data.prefs?'نتائج حسب تفضيلاتك · '+list.length:'حدّد مناطقك وتفرغك لتصلك الفرص المناسبة.'}</p>${best.length?'<div class="row">'+best.map(x=>button(esc(x.title.slice(0,45))+' · '+x.score+'٪','hub94',{arg:'offer',extra:x.id})).join('')+'</div>':''}`;return;}
  el.innerHTML=`<div class="row"><h3>${pane==='new'?'تنبيهاتي':'مناسب لك'} · ${list.length}</h3>${pane==='new'&&list.length?ctl('تحديد الكل كمقروء','mxRead'):''}${ctl('تحديث','mxRetry')}${ctl('طيّ','mxTab')}</div>
  ${!data.prefs?'<p>ترتيب أولي حسب ملفك. اضبط تفضيلاتك لتخصيصه.</p>':''}
  ${pane==='new'?'':ctl(hideGaps?'عرض الفرص ذات التعارض':'إخفاء الفرص ذات التعارض','mxGaps')}
@@ -226,3 +235,8 @@ actions('click',{
  }
 });
 
+
+export const matchState=()=>({all:ranked(),fresh:unread(),error:error||failed87});
+export function readRelief(id){
+ if(!changing)return update87('seen',{ids:requests.filter(x=>x.unread&&(!id||x.id===id)).slice(0,90).map(x=>x.id+x.state)});
+}

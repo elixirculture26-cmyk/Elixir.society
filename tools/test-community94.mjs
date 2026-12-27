@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import {rank,cleanName,professionalName} from '../js/member/rank84.js';
+assert.equal(cleanName('د. د. سامر'),'سامر');
+assert.equal(professionalName({elixir_profession:'صيدلي'},'أحمد'),'د. أحمد');
+assert.equal(professionalName({elixir_profession:'طالب صيدلة'},'أحمد'),'أحمد');
+assert.equal(professionalName({elixir_doctor:true},'د. د. سامر'),'د. سامر');
+const x={id:'a',kind:'shift',title:'وردية',body:'صيدلية',area:'المزة',starts:'2026-12-27T16:30:00',ends:'2026-12-27T18:00:00'};
+const prefs={kind:'all',areas:'المزة، دمر',terms:'صيدلية',alerts:true,hours:[{day:0,start:'16:00',end:'19:00'}]};
+const data={prefs,offers:[x],busy:[],seen:[],today:'2026-12-27'};
+assert.equal(rank(data)[0].exact,true);
+for (let variant of [{offers:[{...x,area:'حلب'}]},{offers:[{...x,ends:'2026-12-27T20:00:00'}]},{prefs:{...prefs,off:['2026-12-27']}},{busy:[['2026-12-27T16:00:00','2026-12-27T17:00:00']]},{prefs:{...prefs,kind:'job'}}])assert.equal(rank({...data,...variant}).length,0);
+assert.equal(rank({...data,offers:[{...x,starts:null}]})[0].exact,false);
+const noop=()=>{}, listeners={}, nodes={};
+const node=()=>({replaceChildren:noop,value:'',dataset:{},hidden:false,innerHTML:'',isConnected:true,classList:{toggle:noop,add:noop,remove:noop},scrollIntoView:noop,matches:()=>false,showModal:noop,showPopover:noop,append:noop,addEventListener:noop,after:noop,setAttribute:noop});
+const get=k=>['mxFind','mxForm'].includes(k)&&!nodes.mxBody?.innerHTML.includes(k)?null:(nodes[k]??=node());
+Object.assign(globalThis,{document:{getElementById:get,querySelector:()=>null,querySelectorAll:()=>[],body:node(),createElement:node,addEventListener:(k,fn)=>(listeners[k]??=[]).push(fn)},window:{ELIXIR:{url:'https://mock.supabase.co',publishableKey:'sb_publishable_fake'},scrollTo:noop,addEventListener:noop},matchMedia:()=>({matches:process.argv[2]==='mobile',addEventListener:noop}),setInterval:noop,location:{hash:'',search:''},history:{replaceState:noop},sessionStorage:{getItem:()=>null,setItem:noop},localStorage:{getItem:()=>null,setItem:noop}});
+let res=data;
+globalThis.fetch=async (url,opt)=>{
+ let val=[];
+ if(url.endsWith('community94')){
+ const {op}=JSON.parse(opt.body);
+ val=op==='posts'?[{id:'p',route_code:'full_time',created_at:'2026-12-27',status:'approved',body:'<script>test',views:8,applicants:2}]:{home:'general',badges:[{kind:'founder',state:'approved'}],links:[{state:'pending',incoming:true,name:'زميل',id:'u'}]};
+ }
+ if(url.endsWith('user'))val={id:'abc',user_metadata:{display_name:'د. د. سامر',elixir_doctor:true,elixir_profile75:{gender:'أنثى'}}};
+ if(url.endsWith('preview84'))val=[x];
+ if(url.endsWith('relief87'))val=JSON.parse(opt.body).op==='find'?[{id:'p',name:'بديل'}]:[];
+ if(url.endsWith('match84')||url.endsWith('match86')){
+  const {op,payload}=JSON.parse(opt.body);
+  if(op==='read')res={...res,seen:payload.ids};
+  if(op==='save')res={...res,prefs:payload};
+  val=op==='find'?[{id:'p',name:'بديل'}]:res;
+ }
+ if(url.endsWith('jobs_v6'))val={requests:[],active:[],saved:[],slots:[],mine:[]};
+ return new Response(JSON.stringify(val));
+};
+const wait=()=>new Promise(r=>setTimeout(r,20));
+await import('../js/member/main.js');await wait();
+assert.match(get('publicOffers').innerHTML,/المزة/);
+get('signup').onclick();assert.equal(get('nameBox').hidden,false);
+const {enter}=await import('../js/member/session.js');
+await enter({access:'test',until:Date.now()+100000});await wait();
+assert.match(get('identity').textContent,/د\. سامر/);
+assert.match(get('matchAlert').innerHTML,/غير مقروءة/);
+const fire=(click,arg='')=>listeners.click[0]({target:{closest:()=>({dataset:{click,arg}})}});
+assert.match(get('hubBar').innerHTML,/عضو مؤسس/);
+assert.match(get('main').innerHTML,/منشوراتي/);
+fire('hub94','network');await wait();
+assert.match(get('hubPanel').innerHTML,/زميل/);
+assert.match(get('hubPanel').innerHTML,/طلب التحقق/);
+fire('hub94','all');await wait();
+assert.match(get('hubPanel').innerHTML,/تحديد كمقروء/);
+fire('hub94','mine');await wait();
+assert.match(get('mine94').innerHTML,/مشاهدات الأعضاء · 8/);
+assert.doesNotMatch(get('mine94').innerHTML,/<script>/);
+assert.match(get('mine94').innerHTML,/المتقدمون · 2/);
+fire('hub94','close');
+const {applicationText}=await import('../js/member/resume.js');
+assert.doesNotMatch(applicationText(),/أنثى/);
+fire('mxTab','list');assert.match(get('mxBody').innerHTML,/المزة/);
+fire('mxTab','new');fire('mxRead');await wait();assert.equal(get('matchAlert').innerHTML,'');
+res={...res,offers:[x,{...x,id:'b'}]};const {refreshMatches}=await import('../js/member/match84.js');await refreshMatches();
+assert.match(get('matchAlert').innerHTML,/غير مقروءة · 1/);
+fire('mxTab','find');get('mxFrom').value='14:00';get('mxTo').value='17:00';await get('mxFind').onsubmit({preventDefault:noop,submitter:node()});
+assert.match(get('mxResult').innerHTML,/بديل/);fire('mxTab','edit');assert.match(get('mxBody').innerHTML,/16:00/);
+res={...data,prefs:{...prefs,partial:true,criteria:{years:'1'}},offers:[{...x,terms:{years:'5'}}]};await refreshMatches();fire('mxTab','list');assert.equal(get('matchAlert').innerHTML,'');assert.match(get('mxBody').innerHTML,/تنقصك/);fire('mxGaps');assert.doesNotMatch(get('mxBody').innerHTML,/تنقصك/);
+console.log('PASS',process.argv[2]);process.exit();

@@ -1,5 +1,5 @@
 import { byId, button, esc } from '../core/dom.js';
-import { openModal } from '../core/overlay.js';
+import { openModal,notify } from '../core/overlay.js';
 import { actions } from '../core/actions.js';
 import { store } from './store.js';
 import { download } from './shell.js';
@@ -30,7 +30,7 @@ const completeness = value => [
 ];
 
 /** حقول المحرر: [المفتاح، العنوان، القيمة، العنوان الإنجليزي للحقول الطويلة]. */
-function resumeFields() {
+export function resumeFields() {
   const { member, data: { profile } } = store;
   const work = [...(profile.jobs || [])]
     .sort((a, b) => (+b.from || 0) - (+a.from || 0))
@@ -52,6 +52,9 @@ const input = ([key, label, value, long]) => `<label>${label}${long
   ? `<textarea dir="auto" maxlength="8000" rows="${key === 'work' ? 7 : 3}" id="cv-${key}">${esc(value || '')}</textarea>`
   : `<input dir="auto" maxlength="180" id="cv-${key}" value="${esc(value || '')}">`}</label>`;
 
+let draft='';
+export const resetDraft94=()=>{draft='';};
+export const applicationText=()=>draft||resumeFields().filter(([key,,v])=>v&&!['email','phone','job'].includes(key)).map(([,label,v])=>label+' — '+v).join('\n');
 function openResume() {
   if (!store.member) return;
   let edited = false;
@@ -62,7 +65,7 @@ function openResume() {
     <label>لغة العناوين واتجاه الصفحة (دون ترجمة النص)<select id="cvLanguage"><option value="ar">العربية</option><option value="en">English</option></select></label>${fields.map(input).join('')}
     <div class="notice"><strong id="cvScore" aria-live="polite"></strong><progress id="cvBar" max="100"></progress><p>مؤشر إرشادي لاختبار اكتمال النص وتوافقه مع أنظمة ATS، وليس احتمال القبول أو نتيجة فحص من شركة توظيف. تُحسب الجودة من 80 نقطة وتحوّل إلى نسبة عند غياب وصف كافٍ. للمطابقة 20 نقطة عند إدخال وصف كافٍ.</p><div id="cvAdvice"></div></div>
     <p>راجع البيانات واحذف أي عبارة لا تنطبق عليك. عند الطباعة اختر حفظ بصيغة PDF وعطّل رؤوس الصفحة وتذييلاتها.</p>
-    <div class="form-actions"><button type="button" id="cvPrint">طباعة / حفظ PDF</button><button type="button" class="alt" id="cvText">تنزيل نص TXT</button></div>
+    <div class="form-actions"><button type="button" id="cvApply94">استخدام للتقديم في هذه الجلسة</button><button type="button" id="cvPrint">طباعة / حفظ PDF</button><button type="button" class="alt" id="cvText">تنزيل نص TXT</button></div>
     <h3>معاينة السيرة</h3><article id="resume"></article></section>`, { guard: () => !edited || confirm('ستُفقد تعديلات السيرة غير المنزّلة. إغلاق المحرّر؟') });
 
   const value = key => byId('cv-' + key).value.trim();
@@ -102,6 +105,10 @@ function openResume() {
   byId('resumeEditor').oninput = event => {
     if (event.target.id !== 'cvLanguage') edited = true;
     draw();
+  };
+  byId('cvApply94').onclick=()=>{
+    draft=fields.filter(([k])=>!['phone','email','job'].includes(k)&&value(k)).map(([k,label])=>label+' — '+value(k)).join('\n');
+    edited=false;notify('جُهزت نسخة للتقديم دون حقلي الهاتف والبريد. راجعها عند إرفاقها.');
   };
   byId('cvPrint').onclick = () => window.print();
   byId('cvText').onclick = () => {

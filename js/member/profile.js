@@ -12,6 +12,7 @@ import { render } from './shell.js';
 
 // [العنوان، أقصى طول]
 const details = {
+  gender:['الجنس',5],
   bio: ['نبذة مهنية', 480], skills: ['المهارات والتقنيات', 260], sector: ['مجال العمل', 70], experience: ['سنوات الخبرة', 2],
   degree: ['المؤهل والاختصاص', 100], university: ['الجامعة', 90], year: ['سنة التخرج', 4], languages: ['اللغات', 90],
   work: ['جهة العمل الحالية', 100], availability: ['الدوام المناسب', 90], interest: ['الفرص التي تبحث عنها', 160], training: ['الدورات والشهادات', 220],
@@ -95,7 +96,7 @@ export function openProfile() {
     ${group('الهوية المهنية', `<label><input id="profileDoctor" type="checkbox" ${professionalName(member.user_metadata,profile.name).startsWith('د. ') ? 'checked':''}> صيدلي/ة · أظهر «د.» في الرئيسية</label>` + field('pName', 'الاسم المهني *', member.user_metadata?.display_name, 80, { required: true }) + field('pRole', 'المسمى المهني', profile.role, 80) + field('pCity', 'المحافظة', profile.city, 60) +
       `<label>ظهور أول ثلاثة حقول في الدليل<select id="pPrivacy"><option value="members">للأعضاء</option><option value="private" ${profile.privacy === 'private' ? 'selected' : ''}>خاص</option></select></label>`)}
     <label>بريد تسجيل الدخول · خاص بحسابك<input dir="ltr" type="text" readonly value="${esc(member.email || '')}"></label><small>هذا البريد لا يظهر في دليل الأعضاء أو على منشوراتك.</small>
-    <p class="muted">التفاصيل التالية تُحفظ في حسابك ولا تُعرض في دليل الأعضاء. اسم صاحب المنشور يظهر على منشوراته.</p>${detail('bio')}
+    <p class="muted">التفاصيل التالية تُحفظ في حسابك ولا تُعرض في دليل الأعضاء. اسم صاحب المنشور يظهر على منشوراته.</p><label>الجنس · اختياري<select id="p-gender"><option value="">غير محدد</option>${['ذكر','أنثى'].map(g=>`<option ${profile.gender===g?'selected':''}>${g}</option>`).join('')}</select></label>${detail('bio')}
     ${group('الخبرة والعمل', ['sector', 'experience', 'work', 'availability'].map(detail).join(''), history('jobs'))}${detail('interest')}
     ${group('الدراسة والمؤهلات', ['degree', 'university', 'year', 'languages'].map(detail).join(''), history('studies'))}${detail('skills')}${detail('training')}
     <div class="form-actions sticky"><span role="alert" class="error" id="profileError"></span><button type="submit">حفظ الملف</button>${button('إلغاء', 'closeModal', { cls: 'alt' })}</div></form>`);

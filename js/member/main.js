@@ -1,3 +1,5 @@
+import {resetDraft94} from './resume.js';
+import {load94,reset94} from './community94.js';
 import { configureHost } from '../core/host.js';
 import { base } from '../core/config.js';
 import { byId } from '../core/dom.js';
@@ -33,6 +35,8 @@ configureHost({
 });
 
 function resetFeatures() {
+  resetDraft94();
+  reset94();
   resetMatches();
   chat.reset();
   content.reset();
@@ -75,6 +79,7 @@ setupShell();
 setupChat();
 setupPulse();
 onPulse(counts => {
+  load94();
   refreshMatches();
   supportDesk.showCount(Number(counts.support) || 0);
   chat.showCount(Number(counts.chat) || 0);
@@ -83,5 +88,6 @@ onPulse(counts => {
 setupNotices();
 loadLocal();
 render();
+if(location.hash.startsWith('#job='))openSharedItem();
 setupRecovery();
 startAuth();

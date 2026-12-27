@@ -1,3 +1,4 @@
+import {draw94,showJob94} from './community94.js';
 import { professionalName } from './rank84.js';
 import { matchPanel, mountMatches, filterGuest } from './match84.js';
 import { byId, button, chip, esc } from '../core/dom.js';
@@ -41,6 +42,7 @@ export function setUnread(total) {
 
 /** عدّادات التنبيه في الشريط العلوي وفي التنقل. */
 export function drawAlerts() {
+  draw94(unreadMessages);
   const badge = document.querySelector('#nav .badge');
   if (badge) {
     badge.hidden = !unreadMessages;
@@ -211,6 +213,10 @@ export function setupShell() {
 
 /** يفتح مادة وصل رابطها على شكل ‎#item=. يعيد true عند النجاح. */
 export function openSharedItem() {
+  const job=new URLSearchParams(location.hash.slice(1)).get('job');
+  byId('shared94').innerHTML='';
+  if(job){showJob94(job);return false;}
+  if(!store.member){filterGuest();return false;}
   const id = new URLSearchParams(location.hash.slice(1)).get('item');
   if (!store.member || !id || !/^[a-f0-9-]{36}$/.test(id)) return false;
   history.replaceState(null, '', location.pathname);
