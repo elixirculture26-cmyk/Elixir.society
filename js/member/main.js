@@ -91,3 +91,27 @@ render();
 if(location.hash.startsWith('#job='))openSharedItem();
 setupRecovery();
 startAuth();
+
+import {actions} from '../core/actions.js';
+import {http} from '../core/http.js';
+import {withCaptcha} from '../core/captcha.js';
+import {version,leave,publicCall} from './session.js';
+import {showRights} from '../shared/rights10.js';
+actions('click',{rights10:()=>{
+ if(!store.member)return;
+ const v=version,user=store.member,key=store.key;
+ showRights({api,valid:()=>v===version,erase:async(id,password,box,live)=>{
+  const body=await withCaptcha(box,{email:user.email,password});
+  if(!live())return;
+  const fresh=await publicCall('/auth/v1/token?grant_type=password','POST',body);
+  if(!fresh?.access_token||fresh.user?.id!==user.id)throw Error('identity');
+  const bearer=fresh.access_token;
+  try{
+   if(!live())return;
+   const result=await http('/rest/v1/rpc/elixir_rights10',{method:'POST',bearer,body:{op:'erase',args:{id,confirm:'حذف نهائي'}}});
+   if(!result?.erased)throw Error('erase');
+   try{localStorage.removeItem(key)}catch{}
+   if(v===version)leave('حُذف حسابك. امسح بيانات الموقع من الأجهزة الأخرى.');
+  }finally{await http('/auth/v1/logout?scope=local',{method:'POST',bearer,timeout:5000}).catch(()=>{})}
+ }});
+}});

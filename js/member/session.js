@@ -1,3 +1,15 @@
+import {rights,links} from '../shared/rights10.js';
+async function acceptPolicies(){
+ const dialog=document.createElement('dialog');
+ dialog.className='sheet';
+ dialog.innerHTML=`<form method="dialog"><h2>مراجعة الوثيقتين · 10.0</h2><p>${links}</p>
+ <p>حدّثنا كيفية مشاركة السيرة عند التقديم والتوثيق والإشعارات والاستضافة خارج سورية وآلية الاعتراض والحذف. لطلب حقوقك دون الموافقة راسل elixir.culture26@gmail.com.</p>
+ <label class="check"><input type="checkbox" required>أوافق على سياسة الخصوصية ومعالجة بياناتي.</label>
+ <label class="check"><input type="checkbox" required>أوافق على قواعد الاستخدام.</label>
+ <button value="yes">موافقة ومتابعة</button> <button value="no" formnovalidate class="alt">خروج</button></form>`;
+ document.body.append(dialog);
+ return new Promise(resolve=>{dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='yes')};dialog.showModal()});
+}
 import { base } from '../core/config.js';
 import { http } from '../core/http.js';
 import { store } from './store.js';
@@ -89,6 +101,19 @@ export async function enter(candidate, notice = '') {
   const user = await api('/auth/v1/user');
   if (started !== version) return;
   if (!user?.id) throw new Error('invalid');
+  try{
+    let data=await rights(api,'status');
+    if(started!==version)return;
+    if(!data?.agreed){
+      const agreed=await acceptPolicies();
+      if(started!==version)return;
+      if(!agreed)return logout();
+      data=await rights(api,'accept',{privacy:'10.0',terms:'10.0'});
+    }
+    if(started!==version)return;
+    if(!data?.agreed)throw Error('consent');
+    document.getElementById('rightsAlert10').hidden=!(data.limited||data.blocked.length||data.items.some(x=>x.status==='ready'||x.status==='issued'&&x.kind==='warning'));
+  }catch(error){if(started===version)leave('تعذر التحقق من الموافقة.');throw error}
   remember(session);
   store.member = user;
   for (const hook of enterHooks) hook(user, notice);
@@ -98,6 +123,7 @@ export function leave(notice = '') {
   version++;
   refreshing = null;
   remember(null);
+  document.getElementById('rightsAlert10').hidden=true;
   store.member = null;
   for (const hook of leaveHooks) hook(notice);
 }

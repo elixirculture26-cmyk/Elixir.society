@@ -21,7 +21,7 @@
 <header class="top"><div class="wrap">
   <div class="head">
     <div class="logo"><img alt="" width="40" height="40" src="icons/elixir-64.png"><span>Elixir<small>مجتمع الصيادلة في سوريا</small></span></div>
-    <div id="greeting" hidden>
+    <button type="button" class="alt mini" data-click="rights10" id="rightsAlert10" hidden>مراجعة قرارات الإدارة</button><div id="greeting" hidden>
       <details id="accountMenu">
         <summary aria-label="قائمة حسابي" title="قائمة حسابي"><span class="avatar" id="memberPhoto"></span></summary>
         <div class="menu" role="group" aria-label="أدوات الحساب">
@@ -31,7 +31,7 @@
           <hr>
           <button type="button" data-click="logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/></svg><span>تسجيل الخروج</span></button>
           <button type="button" class="danger" data-click="logoutEverywhere"><span>تسجيل الخروج من جميع الأجهزة</span></button>
-          <button type="button" class="danger" data-click="supportDeletion"><span>طلب حذف الحساب من الإدارة</span></button>
+          <button type="button" data-click="rights10"><span>حقوقي وقرارات الإدارة · حذف الحساب</span></button>
         </div>
       </details>
       <b id="identity"></b>
@@ -73,9 +73,9 @@
       <fieldset id="terms" hidden disabled>
         <legend>إكمال التسجيل</legend>
         <small>استخدم كلمة مرور من 12 محرفاً على الأقل.</small>
-        <button type="button" class="alt mini" data-click="openPolicy">قراءة السياسات</button>
+        <p><a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> · <a href="/terms.html" target="_blank" rel="noopener">قواعد الاستخدام</a></p>
         <label class="check"><input required type="checkbox" id="acceptPrivacy"><span>أوافق على سياسة الخصوصية ومعالجة بياناتي.</span></label>
-        <label class="check"><input required type="checkbox" id="acceptRules"><span>أوافق على قواعد النشر ومراجعة البلاغات وتتبع حالة الرسائل والحظر.</span></label>
+        <label class="check"><input required type="checkbox" id="acceptRules"><span>أوافق على قواعد الاستخدام والنشر ومراجعة البلاغات والحظر.</span></label>
       </fieldset>
       <div id="captcha" class="captcha"></div>
       <div class="form-actions"><button id="submitLogin">تسجيل الدخول</button><button type="button" class="alt" id="signup">إنشاء حساب جديد</button></div>
@@ -98,21 +98,8 @@
     <p>نستثني المحفوظات والطلبات والبلاغات ومنشورات الأعضاء.</p>
     <div id="archiveNotice" class="notice warning" role="status" hidden></div>
   </section>
-  <details id="policy">
-    <summary>سياسة الخصوصية وقواعد الاستخدام</summary>
-    <h3>الحساب والبيانات</h3>
-    <p>Elixir مجتمع مهني للصيادلة. استخدم بريداً يخصك وقدّم معلومات صحيحة. تأكيد البريد واختبار التحقق لا يثبتان الترخيص المهني. نعالج البريد وبيانات الحساب والملف والصورة والمنشورات والمحفوظات والطلبات والمراسلات لتشغيل الخدمة ومكافحة الإساءة، عبر Supabase وCloudflare. نسجّل وقت الموافقة وإصدار السياسة وتفحص خدمة Cloudflare Turnstile إشارات من المتصفح والاتصال عند الدخول والتسجيل واستعادة كلمة المرور لمنع البرامج الآلية. وقد نعرض للأعضاء رقم تواصل نشره صاحب الإعلان بنفسه في قناة أو موقع عام. لإزالته استخدم زر الإبلاغ على الإعلان أو راسل الإدارة.</p>
-    <p>يرى الأعضاء الاسم والمعلومات المهنية المتاحة حسب إعدادات الظهور. إخفاء الملف لا يسحب ما شاركته سابقاً. تظهر بيانات التقديم للجهات المعنية والإدارة. السيرة المعدّلة ووصف الوظيفة يعالجان على جهازك، ولا يُرسلان تلقائياً لأصحاب العمل.</p>
-<h3>النشر والمراجعة</h3>
-    <p>لا تنشر بيانات مرضى أو محتوى مسيئاً أو مضللاً أو منتحلاً أو إعلانات مخالفة أو مواد بلا حق نشر. للإدارة مراجعة الطلبات وقبولها أو رفضها أو سحبها، وتقييد الحساب أو حظره عند الإساءة. المواد العلمية للنقاش المهني. تحقّق من الفرص الخارجية وشروطها قبل التعامل.</p>
-    <h3>الرسائل والبلاغات</h3>
-    <p>تصل المراسلات الموجّهة إلى الإدارة إلى فريق الإدارة، ويرى الفريق المنشور المرتبط باستفسار الرفض. تُحفظ الرسائل على الخادم مع هوية الطرفين ووقت الإرسال وحالة القراءة. لا تعرض لوحة الإدارة المحادثات كاملة. عند الإبلاغ تعرض الرسالة المحددة وبيانات الطرفين والتوقيت. يوقف الحظر المراسلة بالاتجاهين ويُسجّل الحظر ورفعه لدى الإدارة. تجنّب المعلومات الحساسة.</p>
-    <h3>الاحتفاظ والطلبات</h3>
-    <p>تبقى بيانات الحساب والرسائل وسجلات المراجعة محفوظة لأغراض الخدمة وتسوية الشكاوى دون حذف تلقائي محدد المدة حالياً. للمواد العامة المنتهية سياسة أرشفة منفصلة. عدّل معلوماتك من الملف المهني وراسل إدارة Elixir لطلب الوصول أو التصحيح أو الحذف أو الاعتراض على قرار. يمكنك رفض الشروط بالعودة إلى تسجيل الدخول دون إنشاء حساب.</p>
-    
-    <button type="button" class="alt mini" data-click="closePolicy">العودة إلى الحساب</button>
-  </details>
-  <p class="muted version">Elixir · الإصدار 9.6.0 · الحساب والمنشورات وطلبات التوظيف ومحفوظات الفرص والرسائل مرتبطة بالخادم · بقية الميزات محلية للتجربة</p>
+  <details id="policy"><summary>سياسة الخصوصية وقواعد الاستخدام</summary><p><a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> · <a href="/terms.html" target="_blank" rel="noopener">قواعد الاستخدام</a></p><p>الإصدار 10.0 · راجع معالجة بيانات التوظيف والتوثيق وحقوق الاعتراض والحذف.</p><button type="button" class="alt mini" data-click="closePolicy">العودة إلى الحساب</button></details>
+  <p class="muted version">Elixir · الإصدار 10.0.0 · الحساب والمنشورات وطلبات التوظيف ومحفوظات الفرص والرسائل مرتبطة بالخادم · بقية الميزات محلية للتجربة</p>
 </footer>
 
 <dialog id="modal" class="sheet"><div id="modalContent"></div></dialog>

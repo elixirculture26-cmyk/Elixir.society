@@ -11,7 +11,7 @@ import { cleanName } from './rank84.js';
 import { nameProblem } from './names.js';
 
 let registering = false;
-const policyVersion = '7.6';
+const policyVersion = '10.0';
 
 const setBusy = busy => {
   byId('submitLogin').disabled = byId('signup').disabled = busy;
@@ -47,7 +47,7 @@ async function submit(event) {
   setBusy(true);
   message('جارٍ التحقق…');
   try {
-    const account = registering ? { email, password, data: { display_name: name, elixir_doctor: doctor, elixir_profession: doctor ? 'صيدلي' : '', policy760: policyVersion } } : { email, password };
+    const account = registering ? { email, password, data: { display_name: name, elixir_doctor: doctor, elixir_profession: doctor ? 'صيدلي' : '', policy760: policyVersion, terms10: policyVersion } } : { email, password };
     const body = await withCaptcha(byId('captcha'), account);
     const result = await publicCall(registering ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', 'POST', body);
     byId('pass').value = '';
