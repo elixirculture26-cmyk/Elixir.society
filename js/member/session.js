@@ -1,11 +1,11 @@
-import {rights,links} from '../shared/rights10.js';
+import {rights} from '../shared/rights10.js';
 async function acceptPolicies(){
  const dialog=document.createElement('dialog');
  dialog.className='sheet';
- dialog.innerHTML=`<form method="dialog"><h2>مراجعة الوثيقتين · 10.0</h2><p>${links}</p>
+ dialog.innerHTML=`<form method="dialog"><h2>مراجعة الوثيقتين · 10.0</h2>
  <p>حدّثنا كيفية مشاركة السيرة عند التقديم والتوثيق والإشعارات والاستضافة خارج سورية وآلية الاعتراض والحذف. لطلب حقوقك دون الموافقة راسل elixir.culture26@gmail.com.</p>
- <label class="check"><input type="checkbox" required>أوافق على سياسة الخصوصية ومعالجة بياناتي.</label>
- <label class="check"><input type="checkbox" required>أوافق على قواعد الاستخدام.</label>
+ <label class="check"><input type="checkbox" required><span>أوافق على <a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية ومعالجة بياناتي</a>.</span></label>
+ <label class="check"><input type="checkbox" required><span>أوافق على <a href="/terms.html" target="_blank" rel="noopener">قواعد الاستخدام</a>.</span></label>
  <button value="yes">موافقة ومتابعة</button> <button value="no" formnovalidate class="alt">خروج</button></form>`;
  document.body.append(dialog);
  return new Promise(resolve=>{dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='yes')};dialog.showModal()});
