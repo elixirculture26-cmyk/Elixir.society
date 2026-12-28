@@ -34,8 +34,8 @@ export function validate(raw,source){
 }
 async function rpc(op,secret,args={}){
  const response=await fetch(endpoint,{method:'POST',headers:{apikey:publicKey,'Content-Type':'application/json'},
- body:JSON.stringify({op,secret,args}),redirect:'error',signal:AbortSignal.timeout(9000)});
- if(!response.ok)throw Error('database');
+ body:JSON.stringify({op,secret,args}),redirect:'manual'});
+ if(!response.ok)throw Error(op+'-'+response.status);
  return response.json();
 }
 export async function processJob(ticket,ai,call=rpc){
@@ -64,7 +64,7 @@ export default {
   const url=new URL(req.url);
   if(url.pathname!=='/api/editor101')return env.ASSETS.fetch(req);
   const reply=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-  if(req.method==='GET')return reply(200,{release:'10.1.0',binding:!!env.AI?.run});
+  if(req.method==='GET')return reply(200,{release:'10.1.0',revision:2,binding:!!env.AI?.run});
   if(!env.AI?.run)return reply(503,{ok:false});
   if(req.method!=='POST'||!req.headers.get('content-type')?.includes('application/json')||Number(req.headers.get('content-length')||999)>180)return reply(400,{ok:false});
   try{
@@ -72,6 +72,9 @@ export default {
    if(!/^[a-f0-9-]{36}$/.test(ticket))return reply(400,{ok:false});
    const state=await processJob(ticket,env.AI);
    return reply(state==='expired'?403:200,{state});
-  }catch{return reply(503,{ok:false});}
+  }catch(error){
+   const code=/^(claim|finish)-[0-9]{3}$/.test(error.message)?error.message:error.name==='SyntaxError'?'invalid-json':'transport';
+   return reply(503,{ok:false,code});
+  }
  }
 };
