@@ -92,9 +92,9 @@ async function run(op, args = {}) {
     if (host.admin) runs = (data.runs || []).map(runLine).join('<br>') || 'لم يصل أي جمع تلقائي بعد. تحقق من صفحة Actions في GitHub.';
     message = op === 'import' ? `أضيفت ${Number(data.inserted)} مسودات جديدة. تم تجاوز المكرر والمنتهي.` : doneMessages[op] ?? 'تم التحديث.';
     return Number(data.inserted) || 0;
-  } catch {
+  } catch (error) {
     if (current !== serial) return null;
-    message = failed + (host.admin ? ' تحقّق من الاتصال وتنفيذ Elixir-Content.sql وصلاحية الجلسة والبيانات.' : ' تحقّق من اتصالك ثم أعد المحاولة.');
+    message = error.reason==='PT409' && host.admin ? 'راجع تنبيه الإعلان في المراقبة الذكية قبل اعتماده.' : failed + (host.admin ? ' تحقّق من الاتصال وتنفيذ Elixir-Content.sql وصلاحية الجلسة والبيانات.' : ' تحقّق من اتصالك ثم أعد المحاولة.');
     if (op === 'review' || op === 'list') rows = [];
     return null;
   } finally {

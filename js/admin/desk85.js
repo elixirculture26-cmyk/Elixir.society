@@ -1,3 +1,4 @@
+import {refreshWatch,clearWatch} from './supervisor11.js';
 import {showRights} from '../shared/rights10.js';
 import {permissions97} from './permissions97.js';
 import {credentials94} from './credentials94.js';
@@ -40,6 +41,7 @@ function normalize(){
 }
 function navigate(i){
  active=i;
+ if(i===8||i===0)refreshWatch();
  document.querySelectorAll('#deskNav button').forEach((b,j)=>{
   b.setAttribute('aria-current',String(i===j));$('tab'+j).hidden=i!==j;
   if(i===j)$('page85').textContent=b.lastChild.textContent;
@@ -197,7 +199,7 @@ async function refresh(){
  }
 }
 $('deskNav').onclick=ev=>{const b=ev.target.closest('[data-tab]');if(b)navigate(+b.dataset.tab);};
-$('reload85').onclick=()=>{refresh();loadQueue();cases.start();if(active===3)document.querySelector('[data-click="loadSources"]').click();if(active===5)document.querySelector('[data-click="supportList"]').click();};
+$('reload85').onclick=()=>{refreshWatch();refresh();loadQueue();cases.start();if(active===3)document.querySelector('[data-click="loadSources"]').click();if(active===5)document.querySelector('[data-click="supportList"]').click();};
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-act]');if(!b||!signedIn()||!db)return;
  const {act:a,key:k}=b.dataset,x=rows.find(r=>r.ref===k);
@@ -217,7 +219,7 @@ document.addEventListener('click',ev=>{
  if(a==='role')permissions97(db.people.find(p=>p.id===k));
  if(a==='weights')configureMatch();
  if(a==='conditions'&&x)configureMatch(x);
- if(a==='tools')liveTools(x);
+ if(a==='tools'){if(active!==2)navigate(2);liveTools(x);}
  if(a==='csv'){
   const csv=[['المؤشر','القيمة','الفترة بالأيام','تاريخ التقرير'],...reportData().map(r=>[...r,period||'الكل',db.today])].map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})), el=document.createElement('a');
@@ -226,7 +228,7 @@ document.addEventListener('click',ev=>{
 });
 $('refreshAll85').onclick=()=>$('reload85').click();
 onEnter(()=>{$('deskIntro').hidden=true;navigate(0);refresh();});
-onLeave(()=>{
+onLeave(()=>{clearWatch();
  $('deskIntro').hidden=false; ++seq;db=null;rows=[];filter={};historyFilter='';limit=15;period=30;
  closeModal({force:true});
  for(const id of ['kpis','roles','reviewCards','deskFilter','stats85','archive85'])$(id).replaceChildren();

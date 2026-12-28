@@ -20,9 +20,9 @@
 <body>
 <div id="toast" popover="manual" role="status"></div>
 <main class="wrap">
-  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 10.1.0</small></span></div><a href="../">واجهة المستخدم</a></div>
+  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 11.0.0</small></span></div><a href="../">واجهة المستخدم</a></div>
   <h1>مركز الإدارة</h1>
-  <p id="deskIntro" class="muted">سجّل الدخول بحساب المدير للوصول إلى لوحة المؤشرات وأقسام الإدارة الثمانية.</p>
+  <p id="deskIntro" class="muted">سجّل الدخول بحساب المدير للوصول إلى لوحة المؤشرات وأقسام الإدارة التسعة.</p>
 
   <section id="account">
     <form id="login">
@@ -37,11 +37,11 @@
   </section>
 
   <div id="panel" hidden>
-<div class="workspace"><nav id="deskNav" aria-label="أقسام الإدارة"><button type="button" class="alt" data-tab="0"><span>01</span>لوحة المؤشرات العامة</button><button type="button" class="alt" data-tab="1"><span>02</span>الأعضاء والصلاحيات</button><button type="button" class="alt" data-tab="2"><span>03</span>مركز مراجعة المنشورات</button><button type="button" class="alt" data-tab="3"><span>04</span>مصادر الجمع الآلي</button><button type="button" class="alt" data-tab="4"><span>05</span>البلاغات وطلبات الملكية</button><button type="button" class="alt" data-tab="5"><span>06</span>إدارة الرسائل</button><button type="button" class="alt" data-tab="6"><span>07</span>الأرشيف وسجل القرارات</button><button type="button" class="alt" data-tab="7"><span>08</span>الإحصائيات والتقارير</button></nav>
+<div class="workspace"><nav id="deskNav" aria-label="أقسام الإدارة"><button type="button" class="alt" data-tab="0"><span>01</span>لوحة المؤشرات العامة</button><button type="button" class="alt" data-tab="1"><span>02</span>الأعضاء والصلاحيات</button><button type="button" class="alt" data-tab="2"><span>03</span>مركز مراجعة المنشورات</button><button type="button" class="alt" data-tab="3"><span>04</span>مصادر الجمع الآلي</button><button type="button" class="alt" data-tab="4"><span>05</span>البلاغات وطلبات الملكية</button><button type="button" class="alt" data-tab="5"><span>06</span>إدارة الرسائل</button><button type="button" class="alt" data-tab="6"><span>07</span>الأرشيف وسجل القرارات</button><button type="button" class="alt" data-tab="7"><span>08</span>الإحصائيات والتقارير</button><button type="button" class="alt" data-tab="8"><span>09</span>المراقبة الذكية</button></nav>
 <div class="deskMain"><div class="between"><div><small id="updated85" role="status">جارٍ التحديث…</small><h2 id="page85">لوحة المؤشرات العامة</h2></div>
 <button type="button" id="reload85" class="alt">تحديث البيانات</button></div>
 <p class="notice warning" id="warning85" hidden></p>
-<section class="pane85" id="tab0" hidden><div id="kpis"></div>
+<section class="pane85" id="tab0" hidden><div id="health11"></div><div id="kpis"></div>
 <section class="card" id="aiPanel">
  <div class="between"><h2>المحرّر الذكي · Cloudflare Workers AI</h2><button type="button" class="mini alt" data-click="aiUpdate">تحديث العدّاد</button></div>
  <div id="aiMeter">جارٍ قراءة الاستهلاك…</div>
@@ -123,7 +123,7 @@
       <label>يوم بداية العمل<input id="auditDay" type="date" data-input="paintAudit"></label>
       <button type="button" class="alt mini" data-click="loadAudit">تحديث السجل</button><p role="status" id="auditCount"></p><div id="auditList"></div>
     </details>
-</section></div></div>
+</section><section class="pane85" id="tab8" hidden><div id="monitor11"></div></section></div></div>
   </div>
 </main>
 <dialog id="modal" class="sheet"><div id="modalContent"></div></dialog>

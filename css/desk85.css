@@ -38,3 +38,10 @@ main.wrap:has(#panel:not([hidden])) > h1 {display:none}
 .metrics85 button {padding:10px;font-size:.86rem}
 .deskMain .card {padding:14px}
 }
+#monitor11 .metrics85>div{display:grid;align-content:start;background:#f0f8f6;padding:12px;border-radius:12px}
+#monitor11 .row{margin-block:10px;flex-wrap:wrap}
+#monitor11 form{display:grid;gap:12px;padding:12px 0}
+#monitor11 input[type=checkbox]{width:auto}
+#monitor11 select{max-width:100%}
+#monitor11 small{display:block}
+#monitor11 #notice11:empty{display:none}

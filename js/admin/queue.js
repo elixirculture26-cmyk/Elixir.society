@@ -100,7 +100,7 @@ async function decide(post, status, label, control) {
     message('تم تحديث حالة المنشور.');
     await loadQueue();
   } catch (error) {
-    if (session === epoch) report(error);
+    if (session === epoch) error.reason==='PT409'?message('راجع تنبيه المنشور في المراقبة الذكية قبل اعتماده.'):report(error);
   } finally {
     control.disabled = false;
   }

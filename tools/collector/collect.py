@@ -407,19 +407,26 @@ def main():
         sys.exit("المفتاح ELIXIR_COLLECTOR_KEY غير موجود. أضفه في GitHub: Settings > Secrets and variables > Actions")
     today, web, groups, failed = datetime.now(DAMASCUS).date(), Web(), {}, 0
     sources = call("sources")
+    health = []
     for source in sources:
         try:
             items = collect(web, source["url"], today)
         except Exception as error:  # مصدر معطل لا يوقف البقية
+            health.append({"url": source["url"], "ok": False})
             failed += 1
             print(f"✗ {source['label']}: {type(error).__name__}: {error}")
             continue
+        health.append({"url": source["url"], "ok": True})
         print(f"✓ {source['label']}: {len(items)} مادة")
         for item in items:
             groups.setdefault(FEED_OF[item["kind"]], []).append(item)
             if options.dry_run:
                 print("   ", item["kind"], "|", item["title"], "|", item["date"], "|", item["url"])
     if not options.dry_run:
+        try:
+            call("health11", {"sources": health})
+        except (Exception, SystemExit):
+            print("تعذّر تسجيل حالة المصادر. يستمر إرسال المسودات.")
         for feed, items in groups.items():
             total = {"added": 0, "duplicate": 0, "rejected": 0}
             for start in range(0, len(items), 100):

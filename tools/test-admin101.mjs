@@ -10,6 +10,9 @@ Object.assign(globalThis,{document:{getElementById:get,addEventListener:(k,fn)=>
 let admin=false,sessionId='a';
 globalThis.fetch=async (url,opt)=>{
  let val=[];
+ if(url.endsWith('elixir_watch11'))val=JSON.parse(opt.body).op==='reports'?[{ending:new Date().toISOString(),metrics:{auto:2},previous:{auto:1}}]:{
+ health:{last_run:new Date().toISOString()},summary:{open:1,critical:1},today:{},devices:0,admins:['a'],history:[],edits:[],
+ rules:[{code:'R04',title:'رسوم',enabled:true,action:'hold'}],alerts:[{scope:'external',code:'R04',ref:'x',subject:'<img>',effect:'hold',severity:4}]};
  if(url.includes('token?'))val={user:{id:sessionId},access_token:'test'};
  if(url.includes('elixir_admins?'))val=admin?[{user_id:'a'}]:[];
  if(url.endsWith('desk85'))val={people:[{name:'عضو',id:'b',active:true},{name:'مدير',admin:true,id:'a'}],members:[],external:[],events:[],cases:[],at:new Date().toISOString()};
@@ -41,3 +44,12 @@ for(const act of ['queue10','rule10']){
  assert.equal(get('modal').open,false);
 }
 console.log('PASS admin session, role controls, appeals and close');
+get('deskNav').onclick({target:{closest:()=>({dataset:{tab:'8'}})}});
+await wait();
+assert.match(get('monitor11').innerHTML,/&lt;img&gt;/);
+assert.match(get('health11').innerHTML,/1 حرج/);
+for(const [watch,pattern] of Object.entries({rules:/حفظ القاعدة/,members:/التوثيق/,posts:/جمع آلي/,sources:/عداد المحرّر/,audit:/تقييم المدير/,day:/CSV/,week:/CSV/,month:/CSV/})){
+ await get('monitor11').onclick({target:{closest:()=>({dataset:{watch}})}});
+ assert.match(get('monitor11').innerHTML,pattern);
+}
+console.log('PASS supervisor tabs and report comparison');
