@@ -1,3 +1,4 @@
+import { setupModal } from '../core/overlay.js';
 import { configureHost } from '../core/host.js';
 import { byId } from '../core/dom.js';
 import { actions } from '../core/actions.js';
@@ -39,7 +40,9 @@ onLeave(() => {
 
 actions('toggle', { loadDirectory: ({ node }) => node.open && loadDirectory() });
 
+setupModal();
 setupSession();
 setupSources();
 setupManual();
 setupRecovery();
+

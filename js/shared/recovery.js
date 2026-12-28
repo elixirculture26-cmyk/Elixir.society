@@ -1,3 +1,4 @@
+import {passwordProblem} from '../core/password101.js';
 import { captchaProblem, withCaptcha } from '../core/captcha.js';
 import { http } from '../core/http.js';
 import { siteUrl } from '../core/config.js';
@@ -102,7 +103,8 @@ async function change() {
   revealToggle(byId('recoveryRepeat'), byId('recoveryNew'));
   onSubmit(async () => {
     const password = byId('recoveryNew').value;
-    if (Array.from(password).length < 12) return void (byId('recoveryError').textContent = 'اختر 12 محرفاً على الأقل.');
+    const issue=passwordProblem(password);
+    if(issue)return void (byId('recoveryError').textContent=issue);
     if (password !== byId('recoveryRepeat').value) return void (byId('recoveryError').textContent = 'كلمتا المرور غير متطابقتين.');
     const updated = await auth('user', 'PUT', { password }, token);
     if (!updated.id || updated.id !== user.id) throw new Error('mismatch');

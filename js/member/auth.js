@@ -1,3 +1,4 @@
+import {passwordProblem} from '../core/password101.js';
 import {stopPush} from './push96.js';
 import {api} from './session.js';
 import { configured } from '../core/config.js';
@@ -30,7 +31,8 @@ function setMode(signup) {
 
 /** سبب رفض نموذج التسجيل، أو نص فارغ إذا كان جاهزاً. */
 function registrationProblem(password, name) {
-  if (Array.from(password).length < 12) return 'اختر كلمة مرور من 12 محرفاً على الأقل.';
+  const issue=passwordProblem(password,byId('mail').value);
+  if(issue)return issue;
   if (!byId('acceptPrivacy').checked || !byId('acceptRules').checked) return 'اقرأ السياستين وأكّد الموافقة للمتابعة.';
   return nameProblem(name);
 }
