@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {rank} from '../js/member/rank84.js';
 const get=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
-for(const f of ['index.html','admin/index.html'])assert.match(get(f),/10\.0\.1/);
+for(const f of ['index.html','admin/index.html'])assert.match(get(f),/10\.1\.0/);
 assert.match(get('index.html'),/class="cv96" data-click="openResume"/);
 assert.match(get('_headers'),/worker-src 'self'/);
 const data={prefs:{kind:'job',areas:'دمشق'},offers:Array.from({length:500},(_,id)=>({id,kind:'job',area:'دمشق',title:id%2?'صيدلانية أنثى حصراً':'صيدلي ذكر حصراً'}))};

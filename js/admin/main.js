@@ -1,3 +1,4 @@
+import {installEditor} from './aiEditor.js';
 import { setupModal } from '../core/overlay.js';
 import { configureHost } from '../core/host.js';
 import { byId } from '../core/dom.js';
@@ -40,6 +41,7 @@ onLeave(() => {
 
 actions('toggle', { loadDirectory: ({ node }) => node.open && loadDirectory() });
 
+installEditor();
 setupModal();
 setupSession();
 setupSources();

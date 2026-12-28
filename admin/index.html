@@ -20,7 +20,7 @@
 <body>
 <div id="toast" popover="manual" role="status"></div>
 <main class="wrap">
-  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 10.0.1</small></span></div><a href="../">واجهة المستخدم</a></div>
+  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 10.1.0</small></span></div><a href="../">واجهة المستخدم</a></div>
   <h1>مركز الإدارة</h1>
   <p id="deskIntro" class="muted">سجّل الدخول بحساب المدير للوصول إلى لوحة المؤشرات وأقسام الإدارة الثمانية.</p>
 
@@ -41,7 +41,17 @@
 <div class="deskMain"><div class="between"><div><small id="updated85" role="status">جارٍ التحديث…</small><h2 id="page85">لوحة المؤشرات العامة</h2></div>
 <button type="button" id="reload85" class="alt">تحديث البيانات</button></div>
 <p class="notice warning" id="warning85" hidden></p>
-<section class="pane85" id="tab0" hidden><div id="kpis"></div>    <section class="card"><div class="between"><h2>سعة قاعدة البيانات</h2><button type="button" class="alt mini" data-click="refreshCases">تحديث</button></div><div role="status" id="capacity">جارٍ القياس…</div></section>
+<section class="pane85" id="tab0" hidden><div id="kpis"></div>
+<section class="card" id="aiPanel">
+ <div class="between"><h2>المحرّر الذكي · Cloudflare Workers AI</h2><button type="button" class="mini alt" data-click="aiUpdate">تحديث العدّاد</button></div>
+ <div id="aiMeter">جارٍ قراءة الاستهلاك…</div>
+ <div class="row"><button id="aiSwitch" type="button" class="mini alt" disabled data-click="aiSwitch">حالة المعالجة</button>
+ <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">مراجعة حساب Cloudflare ↗</a></div>
+ <details><summary>ضبط الاستهلاك المشترك</summary><p>من لوحة Workers AI انسخ إجمالي Neurons المستخدم اليوم منذ منتصف الليل UTC. سنضيف الفرق الموجب حتى التجدد. يتوقف طلب جديد إذا كان حجزه سيتجاوز ٩٠٪. لا يشمل العدّاد أي استخدام خارجي لاحق إلا بعد ضبطه مجددًا.</p>
+ <label>إجمالي استهلاك الحساب اليوم<input type="number" dir="ltr" id="aiTotal" min="0" max="10000" step="any"></label>
+ <button type="button" class="mini" data-click="aiCalibrate">ضبط تقدير اليوم</button></details>
+ <small>تجد مقترح كل فرصة في أدوات النشر ← تحرير المسودة. راجع المصدر قبل الاعتماد.</small>
+</section>    <section class="card"><div class="between"><h2>سعة قاعدة البيانات</h2><button type="button" class="alt mini" data-click="refreshCases">تحديث</button></div><div role="status" id="capacity">جارٍ القياس…</div></section>
 </section><section class="pane85" id="tab1" hidden><div id="roles"></div>    <details class="card" data-toggle="loadDirectory"><summary>الأعضاء المسجلون</summary><label>بحث<input id="adminSearch" type="search" placeholder="بالاسم أو المسمّى أو المحافظة" data-input="drawDirectory"></label><div id="adminDirectory"></div></details>
 
 </section><section class="pane85" id="tab2" hidden><div id="deskFilter"></div><div id="reviewCards"></div>

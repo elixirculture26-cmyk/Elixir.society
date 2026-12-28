@@ -1,0 +1,7 @@
+{
+  "name": "elixir-society",
+  "main": "tools/editor/worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  "ai": { "binding": "AI" }
+}

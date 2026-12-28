@@ -147,7 +147,7 @@ function editorTools(row) {
     const template=offers.includes(row.kind);
     const description=template?offerEditor(row):`<label>الملخص<textarea rows="4" id="body-${row.id}" maxlength="800">${esc(row.summary)}</textarea></label>`;
     if(template&&row.stage==='pending'&&!prepared)tools+='<small>حرّر صياغة الفرصة واحفظها قبل الاعتماد.</small>';
-    tools += `<details data-input="previewOffer" data-extra="${row.id}"><summary>${row.stage === 'pending' ? 'تحرير المسودة' : 'تعديل الإعلان المنشور'}</summary><label>العنوان<input id="title-${row.id}" value="${esc(row.title)}" maxlength="145"></label>${description}${phone}${template?`<h4>معاينة قبل الحفظ</h4><div class="card" id="preview-${row.id}">${offerHTML(row)}</div>`:''}${control('edit', 'حفظ التحرير', row.id)}</details>`;
+    tools += `<details data-input="previewOffer" data-extra="${row.id}"><summary>${row.stage === 'pending' ? 'تحرير المسودة' : 'تعديل الإعلان المنشور'}</summary>${template&&row.stage==='pending'?(host.aiTools?.(row)||''):''}<label>العنوان<input id="title-${row.id}" value="${esc(row.title)}" maxlength="145"></label>${description}${phone}${template?`<h4>معاينة قبل الحفظ</h4><div class="card" id="preview-${row.id}">${offerHTML(row)}</div>`:''}${control('edit', 'حفظ التحرير', row.id)}</details>`;
   }
   if (['pending', 'published'].includes(row.stage)) tools += control('archive', 'أرشفة', row.id);
   if (row.stage === 'archived') tools += control('restore', 'إعادة للمراجعة', row.id);
