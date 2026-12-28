@@ -35,6 +35,15 @@ class Collector(unittest.TestCase):
         self.assertNotRegex(json.dumps(item["summary"], ensure_ascii=False), r"\d{6}|@|http|0958")
         self.assertEqual((item["date"], item["until"]), ("2026-12-24", "2027-01-07"))
 
+    def test_editorial_fields(self):
+        [row] = self.telegram("مطلوب صيدلي للعمل بصيدلية بدمشق<br/>المنطقة: المزة<br/>العنوان: قرب الحديقة<br/>الدوام: صباحي<br/>للتواصل واتساب 0912345678<br/>تواصل معنا عالتلغرام حصراً لنشر فرص العمل 0999999999")
+        self.assertEqual(row["area"], "دمشق · المزة")
+        self.assertEqual(row["phone"], "+963912345678")
+        self.assertIn("العنوان: قرب الحديقة", row["summary"])
+        self.assertIn("وسيلة التواصل: واتساب", row["summary"])
+        self.assertNotIn("تلغرام", row["summary"])
+        self.assertNotIn("0999999999", row["summary"])
+
     def test_phone(self):
         items = self.telegram("مطلوب صيدلانية لصيدلية في دمشق للتواصل 0958359442<br/>➿➿➿<br/>تواصل معنا لنشر فرص العمل على الرقم 0934415484",
                               "مطلوب صيدلي لصيدلية بجرمانا ٠٩٣٣ ١٤٨ ٩٣٤", "مطلوب صيدلي لمستودع بدمشق هاتف 011-6123456 أو 00963944111222",

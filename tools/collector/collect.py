@@ -215,6 +215,33 @@ def clean_facts(summary):
 
 # ---------- المصادر ----------
 
+def offer_draft(kind, tidy, original, area):
+    """Suggest labeled facts for review. Only the editor finalizes the description."""
+    facts, lines = [], []
+    aliases = {"الراتب": "الأجر", "الموقع": "العنوان", "المتطلبات": "الشروط",
+               "الدوام": "موعد الوردية" if kind == "shift" else "الدوام"}
+    for line in tidy.splitlines():
+        if line in (area, "إعلان توظيف", "فرصة عمل", "التواصل", "هاتف", "تفاصيل الصيدلية"):
+            continue
+        m = re.fullmatch(r"(المنطقة|العنوان|الموقع|الراتب|الأجر|المساحة|السعر|التجهيزات|الشروط|المتطلبات|الدوام|موعد الوردية)\s*[:：]\s*(.+)", line)
+        if m:
+            if m[1] == "المنطقة":
+                region = m[2]
+                area = (area + " · " + region if area and area not in ("سوريا", region) and area not in region else region)[:85]
+            else:
+                facts.append(aliases.get(m[1], m[1]) + ": " + m[2])
+        elif line not in lines:
+            lines.append(line)
+    if phone_of(original):
+        wa = re.search(r"واتس(?:اب| اب)?|wa\.me/", original)
+        tg = re.search(r"تي?لي?[غج]رام|t\.me/\+", original)
+        if wa or tg:
+            facts.append("وسيلة التواصل: " + ("واتساب وتلغرام" if wa and tg else "واتساب" if wa else "تلغرام"))
+        elif re.search(r"اتصال (?:فقط|حصر)", original):
+            facts.append("وسيلة التواصل: اتصال فقط")
+    return area, shorten("\n".join(lines + facts) or tidy, 760)
+
+
 def telegram(web, url, today):
     channel = url.rstrip("/").split("/")[-1]
     page = web.get(f"https://t.me/s/{channel}")
@@ -224,7 +251,7 @@ def telegram(web, url, today):
         when = re.search(r'<time[^>]+datetime="([^"]+)"', block)
         if not (post and body and when):
             continue
-        text = own_text(plain(body[1]))
+        text = own_text(re.sub(r"[\u200b-\u200f\u2060]", "", plain(body[1])))
         kind = classify(text)
         if not kind:
             continue
@@ -232,7 +259,10 @@ def telegram(web, url, today):
         lines = tidy.split("\n")
         heading = next((line for line in lines if PHARMACY.search(line) and len(line) >= 12), lines[0] if lines else "")
         posted = datetime.fromisoformat(when[1]).astimezone(DAMASCUS).date()
-        yield material(kind, shorten(heading, 110), city(text), shorten(tidy, 420), f"https://t.me/s/{post[1]}", posted, today, phone_of(text))
+        area = city(text)
+        if kind in ("job", "shift", "investment"):
+            area, tidy = offer_draft(kind, tidy, text, area)
+        yield material(kind, shorten(heading, 110), area, tidy, f"https://t.me/s/{post[1]}", posted, today, phone_of(text))
 
 
 def tag(block, name):

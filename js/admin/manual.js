@@ -18,6 +18,9 @@ function problem({ title, summary, area, url, date }, today) {
 
 export function setupManual() {
   const form = byId('manualForm');
+  const hint = document.createElement('small');
+  hint.textContent = 'للوظائف والورديات والاستثمار، اكتب وصفًا موجزًا ثم ضع كل تفصيل في سطر مثل «الدوام: صباحي» أو «العنوان: قرب الحديقة». ستتمكن من تحرير الحقول ومعاينة البطاقة قبل النشر. لا تضع رقم إدارة المجموعة.';
+  form.elements.namedItem('summary').after(hint);
   const field = name => form.elements.namedItem(name).value.trim();
   form.elements.namedItem('date').value = dayOf(Date.now());
   form.onsubmit = async event => {

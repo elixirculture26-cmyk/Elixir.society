@@ -1,3 +1,4 @@
+import {offerHTML,offerEditor,readOffer} from './opportunity.js';
 import { host, rpc } from '../core/host.js';
 import { byId, button, esc, isId } from '../core/dom.js';
 import { siteUrl } from '../core/config.js';
@@ -20,7 +21,7 @@ export const hasContactText = text => /@|[0-9٠-٩]{8}|https?:\/\//.test(text);
 export const contactTextProblem = 'احذف الأرقام والروابط والحسابات من العنوان والملخص، وضع رقم الهاتف في خانة «رقم التواصل».';
 export const phoneProblem = 'رقم التواصل غير صحيح. اكتب مثلاً 09XXXXXXXX أو 011XXXXXXX أو رقماً دولياً مع رمز البلد.';
 const confirmations = {
-  publish: 'هل راجعت المصدر وصلاحية العرض ودقة الملخص وحق عرضه؟ سيظهر للأعضاء.',
+  publish: 'هل راجعت المصدر ودقة الملخص وصلاحية العرض وحق عرضه؟ تأكد أن رقم التواصل، إن وُجد، لصاحب الإعلان. سيظهر للأعضاء.',
   archive: 'أرشفة هذه المادة؟',
 };
 const doneMessages = {
@@ -139,10 +140,14 @@ function shareHTML(row) {
 
 function editorTools(row) {
   let tools = '';
-  if (row.stage === 'pending') tools += control('publish', 'اعتماد ونشر', row.id, true);
+  const prepared=!offers.includes(row.kind)||(/^عن الفرصة: .{8,}/u.test(row.summary)&&/\nالمنطقة: .+/u.test(row.summary));
+  if (row.stage === 'pending' && prepared) tools += control('publish', 'اعتماد ونشر', row.id, true);
   if (['pending', 'published'].includes(row.stage)) {
     const phone = withContact.includes(row.kind) ? `<label>رقم التواصل (اختياري)<input id="phone-${row.id}" type="tel" dir="ltr" maxlength="24" value="${esc(row.phone || '')}" placeholder="09XXXXXXXX"></label>` : '';
-    tools += `<details><summary>${row.stage === 'pending' ? 'تحرير المسودة' : 'تعديل الإعلان المنشور'}</summary><label>العنوان<input id="title-${row.id}" value="${esc(row.title)}" maxlength="145"></label><label>الملخص<textarea rows="4" id="body-${row.id}" maxlength="800">${esc(row.summary)}</textarea></label>${phone}${control('edit', 'حفظ التحرير', row.id)}</details>`;
+    const template=offers.includes(row.kind);
+    const description=template?offerEditor(row):`<label>الملخص<textarea rows="4" id="body-${row.id}" maxlength="800">${esc(row.summary)}</textarea></label>`;
+    if(template&&row.stage==='pending'&&!prepared)tools+='<small>حرّر صياغة الفرصة واحفظها قبل الاعتماد.</small>';
+    tools += `<details data-input="previewOffer" data-extra="${row.id}"><summary>${row.stage === 'pending' ? 'تحرير المسودة' : 'تعديل الإعلان المنشور'}</summary><label>العنوان<input id="title-${row.id}" value="${esc(row.title)}" maxlength="145"></label>${description}${phone}${template?`<h4>معاينة قبل الحفظ</h4><div class="card" id="preview-${row.id}">${offerHTML(row)}</div>`:''}${control('edit', 'حفظ التحرير', row.id)}</details>`;
   }
   if (['pending', 'published'].includes(row.stage)) tools += control('archive', 'أرشفة', row.id);
   if (row.stage === 'archived') tools += control('restore', 'إعادة للمراجعة', row.id);
@@ -158,10 +163,11 @@ function memberTools(row) {
 }
 
 function card(row) {
+  const offer=offers.includes(row.kind);
   const checked = row.automatic ? ` · تم التحقق ${day(row.checked)} · إغلاق التقديم ${day(row.closing)}` : '';
-  return `<article class="card publication ${esc(row.kind)}"><header><strong>${esc(kindTags[row.kind])}</strong><span>${esc(row.area)}</span></header>
-    <h3>${esc(row.title)}</h3>${summaryHTML(row.summary)}
-    ${offers.includes(row.kind) ? '<p class="caution">تأكد من استمرار العرض وشروطه لدى المصدر، ولا تدفع أي مبلغ قبل التحقق. لا يتوفر الحجز أو الدفع هنا.</p>' : ''}${withContact.includes(row.kind) ? contactHTML(row.phone) : ''}${sourceLink(row)}
+  return `<article class="card publication ${esc(row.kind)}"><header><strong>${esc(kindTags[row.kind])}</strong>${offer?'':'<span>'+esc(row.area)+'</span>'}</header>
+    ${offer ? offerHTML(row) : `<h3>${esc(row.title)}</h3>${summaryHTML(row.summary)}`}
+    ${offers.includes(row.kind) ? '<p class="caution">تأكد من استمرار العرض وشروطه لدى المصدر، ولا تدفع أي مبلغ قبل التحقق. لا يتوفر الحجز أو الدفع هنا.</p>' : ''}${!offer && withContact.includes(row.kind) ? contactHTML(row.phone) : ''}${sourceLink(row)}
     <small>${esc(host.admin ? stages[row.stage] : 'مصدر خارجي')} · تاريخ المصدر ${row.date ? day(row.date) : 'غير محدد'} · آخر يوم للعرض ${day(row.until)}${checked}</small>
     <div class="row">${host.admin ? editorTools(row) : memberTools(row)}</div>${host.admin ? '' : shareHTML(row)}</article>`;
 }
@@ -215,9 +221,12 @@ export function page() {
 
 /** يفحص التعديل قبل إرساله، فيبقى النص في مكانه إذا احتاج إلى تصحيح. */
 function saveEdit(row) {
-  const [title, summary] = ['title-', 'body-'].map(prefix => byId(prefix + row.id).value);
+  const title=byId('title-'+row.id).value.trim();
   const typed = byId('phone-' + row.id)?.value.trim() || '';
   const phone = parseContact(typed);
+  const draft=offers.includes(row.kind)?readOffer(row,byId('title-'+row.id).closest('details'),title,phone):null;
+  if(draft?.issue)return notify(draft.issue);
+  const summary=draft?.summary??byId('body-'+row.id).value;
   if (hasContactText(title + ' ' + summary)) return notify(contactTextProblem);
   if (typed && !phone) return notify(phoneProblem);
   return run('edit', { id: row.id, version: row.version, title, summary, phone });
@@ -250,6 +259,7 @@ function act({ arg: op, extra: value }) {
   if (!row) return;
   if (op === 'claim' || op === 'report') return showReportForm(op, 'item', value);
   if (op === 'edit') return saveEdit(row);
+  if(op==='publish'&&byId('title-'+value)?.closest('details')?.dataset.dirty)return notify('احفظ تغييراتك قبل اعتماد الفرصة.');
   if (confirmations[op] && !confirm(confirmations[op])) return;
   return run(op, { id: value, version: row.version, lean: true });
 }
@@ -286,7 +296,13 @@ function route(section) {
 }
 
 actions('click', { content: act });
-actions('input', { contentQuery: repaint });
+actions('input', { contentQuery: repaint, previewOffer:({node,extra})=>{
+ const row=rows.find(item=>item.id===extra);
+ if(!row||!offers.includes(row.kind))return;
+ node.dataset.dirty='true';
+ const draft=readOffer(row,node,byId('title-'+extra).value.trim(),byId('phone-'+extra).value);
+ byId('preview-'+extra).innerHTML=draft.html+(draft.issue?'<p role="status">'+esc(draft.issue)+'</p>':'');
+} });
 actions('change', { contentImport: importFile });
 
 export const content = { page, load, refresh, repaint, reset, route, importBatch: batch => run('import', { batch }), focus: id => { focused = id; } };
