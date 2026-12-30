@@ -49,7 +49,7 @@ async function submit(event) {
   setBusy(true);
   message('جارٍ التحقق…');
   try {
-    const account = registering ? { email, password, data: { display_name: name, elixir_doctor: doctor, elixir_profession: doctor ? 'صيدلي' : '', policy760: policyVersion, terms10: policyVersion } } : { email, password };
+    const account = registering ? { email, password, data: { display_name: name, elixir_doctor: doctor, elixir_profession: doctor ? 'صيدلي' : byId('signupStudent').checked ? 'طالب صيدلة' : '', policy760: policyVersion, terms10: policyVersion } } : { email, password };
     const body = await withCaptcha(byId('captcha'), account);
     const result = await publicCall(registering ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', 'POST', body);
     byId('pass').value = '';
@@ -107,7 +107,10 @@ async function openFromLink(hash) {
 
 export async function startAuth() {
   byId('login').onsubmit = submit;
-  byId('signupDoctor').onchange = () => { byId('doctorPreview').hidden = !byId('signupDoctor').checked; };
+  byId('signupStudent').onchange = () => {
+    if(byId('signupStudent').checked){byId('signupDoctor').checked=false;byId('doctorPreview').hidden=true;}
+  };
+  byId('signupDoctor').onchange = () => { if(byId('signupDoctor').checked)byId('signupStudent').checked=false; byId('doctorPreview').hidden = !byId('signupDoctor').checked; };
   byId('displayName').onblur = e => { if (byId('signupDoctor').checked) e.target.value = cleanName(e.target.value); };
   byId('signup').onclick = () => {
     setMode(!registering);
@@ -149,3 +152,4 @@ async function logoutEverywhere() {
 }
 
 actions('click', { logout:async()=>{const v=version;await stopPush().catch(()=>{});if(v===version)await logout();}, logoutEverywhere });
+

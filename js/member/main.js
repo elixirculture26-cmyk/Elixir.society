@@ -115,3 +115,4 @@ actions('click',{rights10:()=>{
   }finally{await http('/auth/v1/logout?scope=local',{method:'POST',bearer,timeout:5000}).catch(()=>{})}
  }});
 }});
+import './paths12.js';

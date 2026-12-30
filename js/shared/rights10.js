@@ -2,14 +2,14 @@ import {esc,button,byId} from '../core/dom.js';
 import {stampOf} from './time.js';
 import {openModal,notify} from '../core/overlay.js';
 export const links='<a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> · <a href="/terms.html" target="_blank" rel="noopener">قواعد الاستخدام</a>';
-const kinds={warning:'تنبيه',suspend:'تعليق مؤقت',ban:'حظر الأنشطة',lift:'رفع التعليق أو الحظر',appeal:'اعتراض',privacy:'طلب خصوصية',delete:'حذف الحساب'};
+const kinds={warning:'إنذار',suspend:'تعليق مؤقت',ban:'حظر الأنشطة',lift:'رفع التعليق أو الحظر',appeal:'اعتراض',privacy:'طلب خصوصية',delete:'حذف الحساب'};
 const labels={issued:'صادر',ready:'بانتظار تأكيد العضو',open:'قيد المراجعة',cancelled:'ملغى',accepted:'مقبول',rejected:'مرفوض',overturned:'أُلغي القرار'};
 const caps={jobs:'نشر الفرص',posts:'نشر المحتوى',apply:'التقديم',relief:'دعوات البديل',chat:'المراسلة',links:'طلبات التواصل'};
 export const rights=(api,op,args={})=>api('/rest/v1/rpc/elixir_rights10','POST',{op,args});
 const act=(op,title,id='')=>`<button type="button" class="alt mini" data-op="${op}" data-id="${esc(id)}">${title}</button>`;
 const reason='<label>التفاصيل دون بيانات حساسة<textarea name="text" minlength="5" maxlength="700" required rows="3"></textarea></label>';
-const card=(x,actions='')=>`<article class="card"><strong>${kinds[x.kind]} · ${labels[x.status]}</strong>
-<p>${esc(x.body)}</p><small>${stampOf(x.created)}${x.until_at?' · حتى '+stampOf(x.until_at):''}</small>
+const card=(x,actions='')=>`<article class="card"><strong>${x.kind==='ban'&&x.until_at?'حذف مبدئي':kinds[x.kind]} · ${labels[x.status]}</strong>
+<p>${esc(x.body)}</p><small>${stampOf(x.created)}${x.until_at?(x.kind==='ban'?' · نهاية الاعتراض ':' · حتى ')+stampOf(x.until_at):''}</small>
 ${x.response?'<p>رد الإدارة · '+esc(x.response)+'</p>':''}${actions}</article>`;
 export async function showRights({api,valid,member,people,erase}){
  const admin=!!people,queue=admin&&!member,person=member?.id;
@@ -27,9 +27,18 @@ export async function showRights({api,valid,member,people,erase}){
   const limitedText=limited?'إرسال المنشورات والفرص والدعوات والرسائل وطلبات التواصل والتقديم متوقف حالياً.':'لا يوجد تعليق شامل ساري.';
   const pending=k=>items.some(x=>x.kind===k&&['open','ready'].includes(x.status));
   let html='<h2>'+esc(admin?member.name:'حقوقي وقرارات الإدارة')+'</h2><p>'+limitedText+'</p>';
+  const stages={active:'نشط',warning:'١ · إنذار',suspend:'٢ · تعليق مؤقت',preliminary:'٣ · حذف مبدئي',legacy:'حظر سابق'};
+  if(data.stage12)html+='<h3>'+stages[data.stage12]+'</h3>';
+  if(data.stage12==='preliminary'){
+   html+='<p>يُخفى الحساب من دليل الأعضاء ومنشوراته من موجز الأعضاء. تنتهي مهلة الاعتراض بعد ١٦٨ ساعة · '+stampOf(data.deadline12)+' بتوقيت دمشق.</p>';
+   if(pending('appeal'))html+='<p>اعتراض قيد المراجعة.</p>';
+   if(!data.canAppeal12)html+='<p>انتهت مهلة الاعتراض. لا يحدث حذف تلقائي.</p>';
+   html+='<p>٤ · الحذف النهائي مقفل حتى تفعيل واتساب والتحقق من إرسال الإنذار الأخير.</p>';
+   if(admin)html+='<button type="button" disabled>الحذف النهائي غير متاح</button>';
+  }
   if(blocked.length)html+='<p>قيود منفصلة · '+blocked.map(k=>caps[k]).join('، ')+'</p>'+(!admin&&!pending('appeal')?act('appeal','اعتراض على قيود الخدمات'):'');
   if(admin){
-   html+='<p>تظل البلاغات ومراسلة الإدارة والاطلاع على الطلبات السابقة متاحة. رفع التعليق لا يغيّر قيود الخدمات المنفصلة.</p>'+act('rule','إصدار قرار');
+   html+='<p>تظل البلاغات ومراسلة الإدارة والاطلاع على الطلبات السابقة متاحة. رفع التعليق لا يغيّر قيود الخدمات المنفصلة.</p>'+(data.stage12?act('rule','إدارة القرار'):'يرجى تحديث الخادم أولًا.');
   }else{
    html+='<p>'+links+'</p><p>موافقتك على الوثيقتين · 10.0 · '+stampOf(agreed)+'</p>';
    if(!data.admin){
@@ -42,7 +51,7 @@ export async function showRights({api,valid,member,people,erase}){
    let tools='';
    if(!admin&&['ready','open'].includes(x.status))tools+=act('cancel','إلغاء الطلب',x.id);
    if(!admin&&x.status==='ready')tools+=act('erase','متابعة الحذف النهائي',x.id);
-   if(!admin&&!pending('appeal')&&x.status==='issued'&&(x.kind==='warning'||(x.id===data.last&&limited)))tools+=act('appeal','اعتراض',x.id);
+   if(!admin&&!pending('appeal')&&(data.stage12!=='preliminary'||data.canAppeal12&&x.id===data.revision12)&&x.status==='issued'&&(x.kind==='warning'||(x.id===data.last&&limited)))tools+=act('appeal','اعتراض',x.id);
    return card(x,tools);
   }).join('')||'<p>لا يوجد سجل بعد.</p>'));
  }
@@ -71,7 +80,9 @@ export async function showRights({api,valid,member,people,erase}){
   }
   if(op==='rule'){
    title='قرار إداري · '+esc(member.name);
-   fields='<label>الإجراء<select name="kind" required><option value="">اختر</option><option value="warning">تنبيه</option><option value="suspend">تعليق الأنشطة الستة مؤقتاً</option><option value="ban">حظر الأنشطة الستة حتى رفع القرار</option><option value="lift">رفع التعليق أو الحظر</option></select></label><label hidden>مدة التعليق بالأيام<select name="days"><option>1</option><option>3</option><option>7</option><option>30</option></select></label>'+reason;
+   const next={active:'warning',warning:'suspend',suspend:'ban'}[data.stage12];
+   const options=next&&!data.items.some(x=>x.kind==='appeal'&&x.status==='open')?'<option value="'+next+'">'+(next==='ban'?'حذف مبدئي · أسبوع للاعتراض':kinds[next])+'</option>':'';
+   fields='<label>الإجراء<select name="kind" required><option value="">اختر</option>'+options+(data.stage12!=='active'?'<option value="lift">إلغاء القرار واستعادة النشاط</option>':'')+'</select></label><label hidden>مدة التعليق بالأيام<select name="days"><option>1</option><option>3</option><option>7</option><option>30</option></select></label>'+reason;
   }
   if(op==='delete'||op==='erase'){
    const final=op==='erase',word=final?'حذف نهائي':'حذف';
@@ -94,7 +105,7 @@ export async function showRights({api,valid,member,people,erase}){
     if(op==='erase'){await erase(id,f.password.value,form.querySelector('.captcha'),live);return}
     const args={id:id||undefined,text:f.text?.value.trim(),kind:f.kind?.value,days:f.days?.value,decision:f.decision?.value,confirm:f.namedItem('confirm')?.value};
     if(op==='review')args.person=x.person;
-    if(op==='rule')args.last=data.last;
+    if(op==='rule'){args.last=data.last;args.revision12=data.revision12}
     if(op==='appeal'){args.related=id||null;args.rev=data.rev}
     await call(op==='review'?'decide':op,args);
     if(live()){await refresh();notify('تم حفظ الإجراء')}
