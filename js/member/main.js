@@ -50,6 +50,7 @@ onEnter((user, notice) => {
   resetFeatures();
   loadLocal('elixir_v2:' + base + ':' + user.id);
   readProfile(user);
+  homePaths(user);
   byId('login').hidden = byId('intro').hidden = true;
   byId('search').value = '';
   welcome();
@@ -64,6 +65,7 @@ onEnter((user, notice) => {
 
 onLeave(notice => {
   resetFeatures();
+  homePaths(null);
   loadLocal();
   byId('login').hidden = byId('intro').hidden = false;
   byId('identity').textContent = '';
@@ -115,3 +117,4 @@ actions('click',{rights10:()=>{
   }finally{await http('/auth/v1/logout?scope=local',{method:'POST',bearer,timeout:5000}).catch(()=>{})}
  }});
 }});
+import {homePaths} from './paths12.js';

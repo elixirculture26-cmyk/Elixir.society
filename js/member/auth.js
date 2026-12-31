@@ -1,3 +1,4 @@
+import {roles,choices,selected,bindChoices} from './roles111.js';
 import {passwordProblem} from '../core/password101.js';
 import {stopPush} from './push96.js';
 import {api} from './session.js';
@@ -42,14 +43,17 @@ async function submit(event) {
   if (!configured || byId('submitLogin').disabled) return;
   const email = byId('mail').value.trim();
   const password = byId('pass').value;
-  const doctor = byId('signupDoctor').checked;
+  const paths=selected(byId('roleChoices'));
+  if(registering&&!paths.length)return message('اختر حالتك المهنية أولًا.');
+  const student=paths.includes('student');
+  const doctor=!student&&byId('signupDoctor').checked;
   const name = doctor ? cleanName(byId('displayName').value) : byId('displayName').value.trim();
   const problem = registering && registrationProblem(password, name);
   if (problem) return message(problem);
   setBusy(true);
   message('جارٍ التحقق…');
   try {
-    const account = registering ? { email, password, data: { display_name: name, elixir_doctor: doctor, elixir_profession: doctor ? 'صيدلي' : '', policy760: policyVersion, terms10: policyVersion } } : { email, password };
+    const account = registering ? { email, password, data: { display_name: name, elixir_doctor: doctor, elixir_profession: student?'طالب صيدلة':'صيدلي', elixir_paths111:paths, policy760: policyVersion, terms10: policyVersion } } : { email, password };
     const body = await withCaptcha(byId('captcha'), account);
     const result = await publicCall(registering ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', 'POST', body);
     byId('pass').value = '';
@@ -107,7 +111,18 @@ async function openFromLink(hash) {
 
 export async function startAuth() {
   byId('login').onsubmit = submit;
-  byId('signupDoctor').onchange = () => { byId('doctorPreview').hidden = !byId('signupDoctor').checked; };
+  const choicesBox=byId('roleChoices');
+  choicesBox.innerHTML=choices();
+  let entitled=false;
+  bindChoices(choicesBox,paths=>{
+    const professional=!!paths.length&&!paths.includes('student');
+    byId('doctorLabel').hidden=!professional;
+    if(professional!==entitled)byId('signupDoctor').checked=professional;
+    entitled=professional;
+    byId('doctorPreview').hidden=!byId('signupDoctor').checked;
+    byId('rolePreview').textContent=paths.length?'ستظهر لك · '+paths.map(k=>roles[k][1]).join('، '):'اختر حالتك المهنية';
+  });
+  byId('signupDoctor').onchange=()=>{byId('doctorPreview').hidden=!byId('signupDoctor').checked};
   byId('displayName').onblur = e => { if (byId('signupDoctor').checked) e.target.value = cleanName(e.target.value); };
   byId('signup').onclick = () => {
     setMode(!registering);
@@ -149,3 +164,4 @@ async function logoutEverywhere() {
 }
 
 actions('click', { logout:async()=>{const v=version;await stopPush().catch(()=>{});if(v===version)await logout();}, logoutEverywhere });
+

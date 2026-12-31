@@ -1,0 +1,16 @@
+#pathsSignup,#pathHome{margin:1rem 0}
+#pathsSignup legend{font-weight:bold;color:#075d57}
+#pathsSignup .choice111,#paths12 .choice111{display:flex;align-items:center;gap:.8rem;margin:.5rem 0;padding:.65rem .85rem;border:1px solid #d5e5e3;border-radius:12px;cursor:pointer;background:white}
+.choice111:has(input:checked){background:#e5f6ef!important;border-color:#087f78!important}
+.choice111 input{width:18px;height:18px;accent-color:#087f78}
+.choice111 small,#pathHome small{display:block;color:#4b6a6b}
+#pathHome .pathTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.6rem}
+.pathTiles button{text-align:right;padding:1rem;border-radius:15px;background:#075956;color:white;line-height:1.55}
+#pathHome button small{color:#d5f6ed;font-weight:400}
+.pathTiles b{font-size:1.1rem}
+#paths12{overflow-wrap:anywhere}
+#paths12 .row,#paths12 .between{display:flex;gap:.45rem;flex-wrap:wrap}
+#paths12 button{margin:.16rem}
+#paths12 h3{margin:1rem 0 .45rem}
+#paths12 [role=status]:not(:empty),.review111{padding:.75rem 1rem;border-radius:12px;background:#fff2d6;color:#754213}
+.review111{margin:1rem 0}
