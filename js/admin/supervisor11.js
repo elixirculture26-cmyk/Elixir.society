@@ -104,13 +104,20 @@ $('monitor11').onclick=ev=>{
 async function health112(valid){
  const summary=$('summary112'),report=$('report112');
  summary.textContent=report.textContent='جارٍ فحص الاتصال بالقاعدتين…';
- const [h,archive,day]=await Promise.all([api('/rest/v1/rpc/elixir_health112','POST',{}).catch(()=>null),archive112(),copyDay112()]);
+ const [h,archive,day,b]=await Promise.all([api('/rest/v1/rpc/elixir_health112','POST',{}).catch(()=>null),archive112(),copyDay112(),api('/rest/v1/rpc/elixir_continuity112','POST',{}).catch(()=>null)]);
  if(!valid())return;
  const warnings=[];
  if(!h)warnings.push('تعذّر تحميل تقرير القاعدة الأساسية. تحقق من الاتصال وصلاحيات المدير.');
  if(!archive)warnings.push('تعذّر تأكيد اتصال الأرشيف. راجع حالته قبل أي حذف.');
  if(day&&h&&Date.parse(h.checked)-Date.parse(day+'T23:59:59+03:00')>=432000000)warnings.push('مضت خمسة أيام على الأقل دون تسجيل نسخة جديدة في الأرشيف. راجع المواد المستحقة للنقل.');
  if(day===false&&archive)warnings.push('تعذّرت قراءة تاريخ آخر نقل.');
+ if(!b)warnings.push('تعذّر تحميل إيصالات النسخ. لا يمكن تأكيد الحماية.');
+ else {
+  if(!b.guard||b.jobs!==3)warnings.push('تحقّق من حماية الحذف وتشغيل مهام النسخ الثلاث.');
+  if(b.state==='failed')warnings.push('لم يتأكد استلام آخر دفعة. راجع اتصال الأرشيف.');
+  if(!b.last||Date.parse(b.checked)-Date.parse(b.last)>36*3600000)warnings.push('تأخّر تأكيد الاتصال اليومي بالأرشيف.');
+  if(!b.backup||Date.parse(b.checked)-Date.parse(b.backup)>8*86400000)warnings.push('النسخة الأسبوعية متأخرة.');
+ }
  const days=h?.activity?Math.floor((Date.parse(h.checked)-Date.parse(h.activity))/86400000):null;
  if(h&&days===null)warnings.push('لا يوجد نشاط مسجّل للأعضاء أو المنشورات.');
  if(days>=5)warnings.push('مرّت '+days+' أيام على آخر نشاط مرصود للأعضاء أو إضافة منشور.');
@@ -124,7 +131,8 @@ async function health112(valid){
  '<p class="muted">آخر فحص · '+dt(h?.checked)+'<br>آخر نشاط للأعضاء أو إضافة منشور · '+dt(h?.activity)+'</p>'+
  '<p>موسوم كمؤرشف في القاعدة الأساسية · '+(h?.marked??'—')+'</p>'+
  '<p>آخر يوم نسخ في الأرشيف الثاني · <bdi>'+e(day===false?'غير متاح':day||'لا توجد نسخ')+'</bdi></p>'+
- '<p>النقل والنسخ الأسبوعي غير مفعّلين. لا تعتمد على حالة المنشور وحدها للحذف.</p>'+
+ (b?'<h4>النسخ المشفّر لمنشورات التحرير</h4><p>آخر نسخة أسبوعية · '+dt(b.backup)+' · '+(b.total??'—')+' منشورًا<br>آخر نقل للمؤرشف · '+dt(b.transfer)+'<br>مؤرشف ينتظر التأكيد · '+b.waiting+'<br>حماية الحذف · '+(b.guard?'مفعّلة':'غير مفعّلة')+'<br>المهام النشطة · '+b.jobs+' من ٣</p>'+
+ '<small>تُنقل التغييرات المؤرشفة يوميًا الساعة ٥ و١٥ دقيقة صباحًا، وتُنسخ جميع منشورات التحرير كل اثنين الساعة ٥ و٤٠ دقيقة صباحًا بتوقيت دمشق. لا تشمل النسخة الحسابات والرسائل.</small>':'')+
  '<a href="https://supabase.com/dashboard/project/lykorherglbjrrhrvilj" target="_blank" rel="noopener noreferrer">فتح مشروع الأرشيف في Supabase</a>'+
  '<h4>المهام المجدولة حسب الأسبوع</h4><small>بداية الأسبوع بتوقيت دمشق · ضمن آخر ٢٨ يومًا من السجل المتاح</small>'+
  (weeks.map(w=>'<p><bdi>'+e(w.week)+'</bdi> · نجحت '+Number(w.good)+' · أخفقت '+Number(w.failed)+'</p>').join('')||'<p>لا يوجد سجل متاح.</p>')+
