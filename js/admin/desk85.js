@@ -1,4 +1,4 @@
-import {refreshWatch,clearWatch} from './supervisor11.js';
+import {refreshWatch,clearWatch} from './supervisor11.js?v=112';
 import {showRights} from '../shared/rights10.js';
 import {permissions97} from './permissions97.js';
 import {credentials94} from './credentials94.js';
@@ -234,4 +234,3 @@ onLeave(()=>{clearWatch();
  for(const id of ['kpis','roles','reviewCards','deskFilter','stats85','archive85'])$(id).replaceChildren();
  $('liveTools').open=false;$('manualForm').reset();
 });
-

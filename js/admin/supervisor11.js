@@ -1,3 +1,4 @@
+import {archive112,copyDay112} from './probe112.js';
 import {api,epoch,signedIn} from './session.js';
 import {byId as $,esc as e} from '../core/dom.js';
 
@@ -52,13 +53,14 @@ function draw(){
  $('monitor11').innerHTML='<div class="row">'+Object.entries(tabs).map(([k,v])=>button(k,v)).join('')+button('scan','فحص الآن')+'</div><p role="status" id="notice11"></p>'+view();
 }
 export function clearWatch(){
- seq++;data=null;list=[];tab='alerts';idx=0;
+ $('report112').replaceChildren();$('summary112').replaceChildren();seq++;data=null;list=[];tab='alerts';idx=0;
  $('monitor11').replaceChildren();$('health11').replaceChildren();
 }
 export async function refreshWatch(op='read',args={}){
  if(!signedIn())return;
  const id=++seq,session=epoch,valid=()=>id===seq&&session===epoch&&signedIn();
  try{
+  void health112(valid);
   const fresh=await rpc(op,args);
   if(!valid())return;
   data=fresh;
@@ -98,3 +100,33 @@ $('monitor11').onclick=ev=>{
  link.href=URL.createObjectURL(new Blob([key==='csv'?'\ufeff'+csv:JSON.stringify(r,null,2)],{type:key==='csv'?'text/csv;charset=utf-8':'application/json'}));
  link.download='Elixir-'+tab+'-'+r.ending.slice(0,10)+'.'+key;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
 };
+
+async function health112(valid){
+ const summary=$('summary112'),report=$('report112');
+ summary.textContent=report.textContent='جارٍ فحص الاتصال بالقاعدتين…';
+ const [h,archive,day]=await Promise.all([api('/rest/v1/rpc/elixir_health112','POST',{}).catch(()=>null),archive112(),copyDay112()]);
+ if(!valid())return;
+ const warnings=[];
+ if(!h)warnings.push('تعذّر تحميل تقرير القاعدة الأساسية. تحقق من الاتصال وصلاحيات المدير.');
+ if(!archive)warnings.push('تعذّر تأكيد اتصال الأرشيف. راجع حالته قبل أي حذف.');
+ if(day&&h&&Date.parse(h.checked)-Date.parse(day+'T23:59:59+03:00')>=432000000)warnings.push('مضت خمسة أيام على الأقل دون تسجيل نسخة جديدة في الأرشيف. راجع المواد المستحقة للنقل.');
+ if(day===false&&archive)warnings.push('تعذّرت قراءة تاريخ آخر نقل.');
+ const days=h?.activity?Math.floor((Date.parse(h.checked)-Date.parse(h.activity))/86400000):null;
+ if(h&&days===null)warnings.push('لا يوجد نشاط مسجّل للأعضاء أو المنشورات.');
+ if(days>=5)warnings.push('مرّت '+days+' أيام على آخر نشاط مرصود للأعضاء أو إضافة منشور.');
+ if(h&&(!h.watch||Date.parse(h.checked)-Date.parse(h.watch)>600000))warnings.push('تأخّر فحص المراقب الداخلي.');
+ const weeks=h?.jobs||[];
+ if(weeks[0]?.failed)warnings.push('سُجّل فشل في بعض المهام المجدولة. راجع التقرير الأسبوعي.');
+ const line='<p>الأساسية · '+(h?'متصلة':'غير مؤكدة')+' &nbsp; الأرشيف · '+(archive?'متصل':'غير مؤكد')+'</p>'+
+ warnings.map(x=>'<p role="alert" style="color:#a03928">'+e(x)+'</p>').join('');
+ summary.innerHTML=card('سلامة النظام',line+jump(8,'عرض تقرير الاستمرارية'));
+ report.innerHTML=card('سلامة النظام واستمرارية التشغيل',line+
+ '<p class="muted">آخر فحص · '+dt(h?.checked)+'<br>آخر نشاط للأعضاء أو إضافة منشور · '+dt(h?.activity)+'</p>'+
+ '<p>موسوم كمؤرشف في القاعدة الأساسية · '+(h?.marked??'—')+'</p>'+
+ '<p>آخر يوم نسخ في الأرشيف الثاني · <bdi>'+e(day===false?'غير متاح':day||'لا توجد نسخ')+'</bdi></p>'+
+ '<p>النقل والنسخ الأسبوعي غير مفعّلين. لا تعتمد على حالة المنشور وحدها للحذف.</p>'+
+ '<a href="https://supabase.com/dashboard/project/lykorherglbjrrhrvilj" target="_blank" rel="noopener noreferrer">فتح مشروع الأرشيف في Supabase</a>'+
+ '<h4>المهام المجدولة حسب الأسبوع</h4><small>بداية الأسبوع بتوقيت دمشق · ضمن آخر ٢٨ يومًا من السجل المتاح</small>'+
+ (weeks.map(w=>'<p><bdi>'+e(w.week)+'</bdi> · نجحت '+Number(w.good)+' · أخفقت '+Number(w.failed)+'</p>').join('')||'<p>لا يوجد سجل متاح.</p>')+
+ '<small>نجاح تشغيل المهمة لا يؤكد وصول البيانات إلى الأرشيف.</small>');
+}

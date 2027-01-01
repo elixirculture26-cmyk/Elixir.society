@@ -1,3 +1,4 @@
+import {probe112,archive112} from '../../js/admin/probe112.js';
 // Only one-time database tickets are accepted. No arbitrary prompts or publish operation.
 const model='@cf/zai-org/glm-4.7-flash';
 const endpoint='https://gndjvrdmnscqhpnzbgeh.supabase.co/rest/v1/rpc/elixir_editor101';
@@ -60,6 +61,11 @@ export async function processJob(ticket,ai,call=rpc){
  return result.state;
 }
 export default {
+ async scheduled(){
+  const [main,archive]=await Promise.all([probe112('gndjvrdmnscqhpnzbgeh',publicKey,'elixir_live112'),archive112()]);
+  console.log(JSON.stringify({event:'elixir-health112',main,archive}));
+  if(!main||!archive)throw new Error('Elixir database check failed: '+[!main&&'main',!archive&&'archive'].filter(Boolean).join(','));
+ },
  async fetch(req,env){
   const url=new URL(req.url);
   if(url.pathname!=='/api/editor101')return env.ASSETS.fetch(req);

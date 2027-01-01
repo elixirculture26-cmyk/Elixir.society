@@ -15,12 +15,12 @@
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script src="../config.js"></script>
-  <script type="module" src="../js/admin/desk85.js"></script>
+  <script type="module" src="../js/admin/desk85.js?v=112"></script>
 <link rel="stylesheet" href="../css/desk85.css"></head>
 <body>
 <div id="toast" popover="manual" role="status"></div>
 <main class="wrap">
-  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 11.1.0</small></span></div><a href="../">واجهة المستخدم</a></div>
+  <div class="between"><div class="logo"><img alt="" width="40" height="40" src="../icons/elixir-64.png"><span>Elixir<small>الإدارة · 11.2.0</small></span></div><a href="../">واجهة المستخدم</a></div>
   <h1>مركز الإدارة</h1>
   <p id="deskIntro" class="muted">سجّل الدخول بحساب المدير للوصول إلى لوحة المؤشرات وأقسام الإدارة التسعة.</p>
 
@@ -41,7 +41,7 @@
 <div class="deskMain"><div class="between"><div><small id="updated85" role="status">جارٍ التحديث…</small><h2 id="page85">لوحة المؤشرات العامة</h2></div>
 <button type="button" id="reload85" class="alt">تحديث البيانات</button></div>
 <p class="notice warning" id="warning85" hidden></p>
-<section class="pane85" id="tab0" hidden><div id="health11"></div><div id="kpis"></div>
+<section class="pane85" id="tab0" hidden><div id="summary112" aria-live="polite"></div><div id="health11"></div><div id="kpis"></div>
 <section class="card" id="aiPanel">
  <div class="between"><h2>المحرّر الذكي · Cloudflare Workers AI</h2><button type="button" class="mini alt" data-click="aiUpdate">تحديث العدّاد</button></div>
  <div id="aiMeter">جارٍ قراءة الاستهلاك…</div>
@@ -123,7 +123,7 @@
       <label>يوم بداية العمل<input id="auditDay" type="date" data-input="paintAudit"></label>
       <button type="button" class="alt mini" data-click="loadAudit">تحديث السجل</button><p role="status" id="auditCount"></p><div id="auditList"></div>
     </details>
-</section><section class="pane85" id="tab8" hidden><div id="monitor11"></div></section></div></div>
+</section><section class="pane85" id="tab8" hidden><div id="report112" aria-live="polite"></div><div id="monitor11"></div></section></div></div>
   </div>
 </main>
 <dialog id="modal" class="sheet"><div id="modalContent"></div></dialog>

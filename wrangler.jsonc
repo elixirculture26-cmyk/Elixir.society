@@ -3,5 +3,6 @@
   "main": "tools/editor/worker.mjs",
   "compatibility_date": "2026-01-01",
   "assets": { "directory": ".", "binding": "ASSETS" },
+  "triggers": { "crons": ["5 2 * * *"] },
   "ai": { "binding": "AI" }
 }
