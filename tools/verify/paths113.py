@@ -19,7 +19,22 @@ class Member(Backend):
         if name == "elixir_rights10":
             return dict(agreed=True, blocked=[], items=[])
         if name == "elixir_paths12":
-            return dict(student=self.profile["elixir_paths111"] == ["student"])
+            return dict(student=self.profile["elixir_paths111"] == ["student"],jobs=[],
+                        branches=[dict(id="one",title="الفرع الأول",place="دمشق"),dict(id="two",title="الفرع الثاني",place="المزة")])
+        if name == "elixir_pharmacy114":
+            args=body["args"]
+            branch=args.get("branch")
+            if op=="mine":
+                return {"teams":[]}
+            if op=="staff":
+                self.team=[dict(id="x",active=True,linked=False,**args)]
+            if op=="plan":
+                self.internal=[dict(id="d",worker="x",status="planned",pay=int(args["pay"]),starts=args["starts"]+":00+03:00",ends=args["ends"]+":00+03:00")]
+            if op=="invite":
+                return dict(code="a"*32)
+            if branch=="two":
+                return dict(staff=[],duties=[],hours="الفرع الثاني فقط")
+            return dict(staff=getattr(self,"team",[]),duties=getattr(self,"internal",[]))
         return super().rpc(name, op, body)
 
 
@@ -69,6 +84,31 @@ def flow(browser, url, role, label):
     p.click("#submitLogin")
     expect(p.locator("#pathHome .tile111 b")).to_have_text([label])
     expect(p.locator("#pathHome")).to_be_visible()
+    if role=="owner":
+        p.click("#pathHome .tile111")
+        panel=p.locator("#branchPanel114")
+        expect(panel.locator(".rxMetrics")).to_be_visible()
+        panel.locator('[data-rx="staff"]').click()
+        panel.locator('[name="label"]').fill("سلمى")
+        panel.locator('[type="submit"]').click()
+        expect(panel).to_contain_text("سلمى")
+        panel.locator('[data-rx="invite"]').click()
+        expect(panel.locator("textarea")).to_have_value(re.compile("a{32}"))
+        panel.locator('[data-rx="reload"]').click()
+        panel.locator('[data-id="calendar"]').click()
+        panel.locator('[data-rx="plan"]').click()
+        panel.locator('[name="staff"]').select_option("x")
+        panel.locator('[name="pay"]').fill("500")
+        panel.locator('[type="submit"]').click()
+        expect(panel.locator(".rxBox")).to_contain_text("سلمى")
+        assert not any(x[3].get("op")=="publish" for x in backend.calls)
+        p.select_option("#branch12","two")
+        expect(panel).to_contain_text("الفرع الثاني فقط")
+        expect(panel).not_to_contain_text("سلمى")
+        p.click('#paths12 [data-click="closeModal"]')
+        p.click('#pathHome [data-click="team114"]')
+        expect(p.locator("#myTeam114")).to_contain_text("إدخال رمز دعوة")
+        print("PASS private roster, invite, internal shift, isolation and join UI",flush=True)
     assert not errors, errors[:2]
     ctx.close()
     print("PASS",role,label,flush=True)

@@ -1,0 +1,54 @@
+-- Only run in pg_virtualenv, never on the production database.
+begin;
+create schema extensions;
+create extension pgcrypto with schema extensions;
+create role anon;
+create role authenticated;
+create schema auth;
+create schema elixir_jobs_private;
+create schema elixir_directory_internal;
+create table auth.users(id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb default '{}');
+create table elixir_jobs_private.branches12(id uuid primary key default gen_random_uuid(),owner uuid,title text,place text);
+create table elixir_jobs_private.paths12(person uuid,student bool,prefs jsonb);
+create table elixir_jobs_private.slots(job uuid,starts timestamptz,ends timestamptz);
+create table elixir_jobs_private.applications(job uuid,person uuid,confirmed_at timestamptz,cancelled_at timestamptz,stage text);
+create function elixir_directory_internal.active83() returns uuid language sql as $$select current_setting('test.me')::uuid$$;
+create function elixir_directory_internal.limited10(uuid) returns boolean language sql as $$select false$$;
+create function elixir_jobs_private.student12(uuid) returns boolean language sql as $$select false$$;
+\ir ../../sql/pharmacy114.sql
+do $$
+declare boss uuid:=gen_random_uuid(); worker uuid:=gen_random_uuid(); b uuid:=gen_random_uuid();
+ p jsonb:=jsonb_build_object('branch',b); q jsonb; s uuid; t uuid; code text; job uuid;
+begin
+ insert into auth.users(id) values(boss),(worker);
+ insert into elixir_jobs_private.branches12 values(b,boss,'A','B');
+ insert into elixir_jobs_private.paths12 values(boss,false,'{"paths":["owner"]}');
+ perform set_config('test.me',boss::text,true);
+ perform public.elixir_pharmacy114('staff',p||'{"label":"Rana","phone":"","specialty":""}'::jsonb);
+ perform public.elixir_pharmacy114('staff',p||'{"label":"Mona","phone":"","specialty":""}'::jsonb);
+ select id into strict s from pharmacy114.staff where label='Rana';
+ select id into strict t from pharmacy114.staff where label='Mona';
+ p:=p||jsonb_build_object('staff',s);
+ q:=p||jsonb_build_object('starts',now()-interval '1 hour','ends',now()+interval '2 hours','weeks',2,'pay',500);
+ perform public.elixir_pharmacy114('plan',q);
+ begin perform public.elixir_pharmacy114('plan',q);raise exception 'overlap';exception when sqlstate 'PT409' then null;end;
+ code:=public.elixir_pharmacy114('invite',p)->>'code';
+ perform set_config('test.me',worker::text,true);
+ begin perform public.elixir_pharmacy114('load',p);raise exception 'owner leak';exception when insufficient_privilege then null;end;
+ perform public.elixir_pharmacy114('claim',jsonb_build_object('code',code));
+ begin perform public.elixir_pharmacy114('claim',jsonb_build_object('code',code));raise exception 'reuse';exception when sqlstate 'PT410' then null;end;
+ assert jsonb_array_length(public.elixir_pharmacy114('mine','{}')#>'{teams,0,duties}')=0;
+ perform set_config('test.me',boss::text,true);
+ perform public.elixir_pharmacy114('approve',p||jsonb_build_object('candidate',worker));
+ assert jsonb_array_length(public.elixir_pharmacy114('load',p||'{"days":31}'::jsonb)->'staff')=2;
+ select id into strict job from pharmacy114.duties where starts<now();
+ perform public.elixir_pharmacy114('attendance',p||jsonb_build_object('duty',job,'status','present','arrived',now()-interval '50 min','left_at',now()));
+ select id into strict job from pharmacy114.duties where starts>now();
+ perform public.elixir_pharmacy114('replace',p||jsonb_build_object('duty',job,'staff',t));
+ perform public.elixir_pharmacy114('replace',p||jsonb_build_object('duty',job));
+ perform set_config('test.me',worker::text,true);
+ perform public.elixir_pharmacy114('accept',jsonb_build_object('staff',s,'duty',job));
+ assert (select duties.worker from pharmacy114.duties where id=job)=s;
+ assert not has_function_privilege('anon','public.elixir_pharmacy114(text,jsonb)','execute');
+end $$;
+rollback;
