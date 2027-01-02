@@ -104,7 +104,9 @@ async function openPaths({arg:initial='' }={}){
   if(busy||!live())return;
   busy=true;
   try{
-   const [next]=await Promise.all([rpc(op,args),op==='load'&&path!=='owner'?refreshMatches():null,op==='load'?syncJobs({force:true}).catch(()=>null):null]);
+   // Internal scheduling is independent of the public job feed.
+   if(op==='load'&&path==='owner')void syncJobs({force:true}).catch(()=>null);
+   const [next]=await Promise.all([rpc(op,args),op==='load'&&path!=='owner'?Promise.allSettled([refreshMatches(),syncJobs({force:true})]):null]);
    if(!live())return;
    if(op==='branch')branch=next.branches.find(b=>!data.branches.some(old=>old.id===b.id))?.id||branch;
    data=next;store.member.isStudent111=data.student;epoch++;paintHome(store.member,data);

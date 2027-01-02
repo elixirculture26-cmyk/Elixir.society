@@ -66,7 +66,7 @@ export function workspace(root,branch,refresh){
   const tools='<div class="rxDates">'+btn('＋ مناوبة داخلية','plan','',true)+btn('إضافة صيدلي','staff')+'</div>';
   if(tab==='calendar')return tools+dateBar()+calendar();
   const stats=totals(rows);
-  return '<small>'+e(branch.place)+(data.hours?' · '+e(data.hours):'')+'</small>'+
+  return '<h3>'+e(branch.title)+'</h3><small>'+e(branch.place)+(data.hours?' · '+e(data.hours):'')+'</small>'+
    '<p>اليوم · '+day+' بتوقيت دمشق</p><div class="rxMetrics">'+[['الفريق',active().length],['المناوبات',rows.length],['الحضور',stats.present],['الغياب',stats.absent]].map(([t,n])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+
    tools+'<small>تُحفظ المناوبات داخل الفرع فورًا دون نشر أو مراجعة.</small>'+
    (data.staff.some(x=>x.candidate)?'<p>'+btn('طلبات ربط بانتظارك','tab','team')+'</p>':'')+
@@ -113,6 +113,7 @@ export function workspace(root,branch,refresh){
     if(op==='plan'){day=args.starts.slice(0,10);tab='calendar'}
     notice=op==='claim'?'أُرسل طلب الربط لصاحب الصيدلية.':op==='replace'&&staff(args.staff)?.linked?'بانتظار قبول البديل من «فريقي ودعواتي».':'تم الحفظ';
    }
+   if(op==='approve'||op==='revoke'||op==='toggle')tab='team';
    const next=await call(branch?'load':'mine',{branch:branch?.id,...range(day,mode)});
    if(!alive())return;
    data=next;show();
