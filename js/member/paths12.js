@@ -1,3 +1,4 @@
+import {workspace} from './pharmacy114.js';
 import {actions} from '../core/actions.js';
 import {byId,button,chip,esc} from '../core/dom.js';
 import {openModal,closeModal} from '../core/overlay.js';
@@ -20,7 +21,7 @@ function pathsFor(user,data){
 let epoch=0;
 function paintHome(user,data){
  const target=byId('pathHome'),paths=pathsFor(user,data);
- target.innerHTML='<div class="between"><b>لوحاتي المهنية</b>'+button(paths.length?'تخصيص':'حدّد حالتك المهنية','paths12',{arg:'prefs'})+'</div><div class="pathTiles">'+paths.map(id=>button('<b>'+labels[id]+'</b><small>'+roles[id][2]+'</small>','paths12',{arg:id,cls:'tile111'})).join('')+'</div>';
+ target.innerHTML='<div class="between"><b>لوحاتي المهنية</b>'+button(paths.length?'تخصيص':'حدّد حالتك المهنية','paths12',{arg:'prefs'})+'</div><div class="pathTiles">'+paths.map(id=>button('<b>'+labels[id]+'</b><small>'+roles[id][2]+'</small>','paths12',{arg:id,cls:'tile111'})).join('')+'</div>'+(paths.includes('student')?'':button('فريقي ودعواتي','team114'));
 }
 export async function homePaths(user){
  const target=byId('pathHome'),ticket=++epoch;
@@ -58,7 +59,10 @@ async function openPaths({arg:initial='' }={}){
  function show(body,msg=''){
   const paths=pathsFor(store.member,data);
   if(!paths.includes(path))path=paths[0];
+  if(path==='owner'&&!data.branches.some(b=>b.id===branch))branch=data.branches[0]?.id||'';
   root.innerHTML='<div class="between"><h2>لوحتي المهنية</h2>'+link('إغلاق','closeModal')+'</div><div class="row">'+paths.map(p=>btn(labels[p],p,'',p===path)).join('')+btn('تخصيص','prefs')+btn('تحديث','refresh')+'</div><p role="status">'+esc(msg)+'</p>'+(body??(!path?'<p>حدّد حالتك من تخصيص.</p>':path==='owner'?owner():member()));
+  const panel=root.querySelector('#branchPanel114');
+  if(panel)workspace(panel,data.branches.find(b=>b.id===branch),()=>update());
  }
  function member(){
   const m=matchState(),items=m.all.filter(x=>relevant(x,path,sector)),p=data.prefs||{};
@@ -75,7 +79,9 @@ async function openPaths({arg:initial='' }={}){
  }
  function owner(){
   const rows=data.jobs.filter(j=>!branch||j.branch===branch).sort((a,b)=>Date.parse(a.starts)-Date.parse(b.starts));
-  return '<h3>صيدلياتي · '+data.branches.length+'</h3><div class="row">'+btn('إضافة صيدلية','branch')+(data.branches.length?btn('جدولة إعلان','publish'):'')+link('طلبات التوظيف','jobView','inbox')+link('منشوراتي','hub94','mine')+'</div><label>عرض الفرع<select id="branch12">'+options({'':'كل الفروع',...branches()},branch)+'</select></label><p>من آخر ٢٠٠ موعد · '+rows.length+' مناوبة · '+rows.filter(j=>j.assigned).length+' مؤكدة · '+rows.filter(j=>j.attendance==='present').length+' حضور · '+rows.filter(j=>j.attendance==='absent').length+' غياب</p>'+rows.map(j=>card(branches()[j.branch],chip(postStatus[j.status]||j.status)+'<p>'+stampOf(j.starts)+' ← '+stampOf(j.ends)+'</p>'+esc(j.assigned||'بانتظار التثبيت')+' '+btn('الطلبات النشطة · '+j.applicants,'applicants',j.job)+(j.assigned&&Date.parse(j.starts)<=Date.now()?'<p>تسجيل يدوي · '+(j.attendance==='present'?'حاضر':j.attendance==='absent'?'غائب':'لم يُسجّل')+'</p>'+btn('حاضر','present',j.job)+btn('غائب','absent',j.job):''))).join('');
+  const top='<div class="between"><h3>صيدلياتي · '+data.branches.length+'</h3>'+btn('إضافة صيدلية','branch')+'</div>';
+  if(!branch)return top+'<p>أضف صيدليتك أولًا لإنشاء الفريق وتنظيم الدوام دون نشر إعلان.</p>';
+  return top+'<label>إدارة الفرع<select id="branch12">'+options(branches(),branch)+'</select></label><section class="rx114" id="branchPanel114"></section><details class="rxAds"><summary>الإعلانات وطلبات التوظيف · '+rows.length+'</summary><div class="row">'+btn('نشر إعلان مناوبة','publish')+link('طلبات التوظيف','jobView','inbox')+link('منشوراتي','hub94','mine')+'</div><p>من آخر ٢٠٠ موعد معلن · '+rows.length+' مناوبة · '+rows.filter(j=>j.assigned).length+' مؤكدة · '+rows.filter(j=>j.attendance==='present').length+' حضور · '+rows.filter(j=>j.attendance==='absent').length+' غياب</p>'+rows.map(j=>card(branches()[j.branch],chip(postStatus[j.status]||j.status)+'<p>'+stampOf(j.starts)+' ← '+stampOf(j.ends)+'</p>'+esc(j.assigned||'بانتظار التثبيت')+' '+btn('الطلبات النشطة · '+j.applicants,'applicants',j.job)+(j.assigned&&Date.parse(j.starts)<=Date.now()?'<p>تسجيل يدوي · '+(j.attendance==='present'?'حاضر':j.attendance==='absent'?'غائب':'لم يُسجّل')+'</p>'+btn('حاضر','present',j.job)+btn('غائب','absent',j.job):''))).join('')+'</details>';
  }
  function edit(op){
   let fields='',p=data.prefs||{};
@@ -98,8 +104,9 @@ async function openPaths({arg:initial='' }={}){
   if(busy||!live())return;
   busy=true;
   try{
-   const [next]=await Promise.all([rpc(op,args),op==='load'?refreshMatches():null,op==='load'?syncJobs({force:true}):null]);
+   const [next]=await Promise.all([rpc(op,args),op==='load'&&path!=='owner'?refreshMatches():null,op==='load'?syncJobs({force:true}).catch(()=>null):null]);
    if(!live())return;
+   if(op==='branch')branch=next.branches.find(b=>!data.branches.some(old=>old.id===b.id))?.id||branch;
    data=next;store.member.isStudent111=data.student;epoch++;paintHome(store.member,data);
    if(initial==='prefs'||!pathsFor(store.member,data).length){initial='';return edit('prefs')}
    show(null,op==='load'?'':op==='publish'?'أُرسلت الإعلانات للمراجعة':'حُفظت التغييرات');
@@ -108,6 +115,7 @@ async function openPaths({arg:initial='' }={}){
  }
  root.onchange=e=>{if(e.target.id==='sector12'){sector=e.target.value;show()}if(e.target.id==='branch12'){branch=e.target.value;show()}};
  root.onclick=e=>{
+  if(e.target.closest('#branchPanel114'))return;
   const b=e.target.closest('button');if(!b)return;
   if(b.type==='submit')return;
   if(b.dataset.click!=='pathAction12'){if(b.dataset.click)closeModal();return}
@@ -125,4 +133,8 @@ async function openPaths({arg:initial='' }={}){
  };
  await update();
 }
-actions('click',{paths12:openPaths});
+actions('click',{paths12:openPaths,team114:()=>{
+ if(!store.member)return;
+ openModal('<div class="between"><h2>فريقي ودعواتي</h2>'+link('إغلاق','closeModal')+'</div><section class="rx114" id="myTeam114"></section>');
+ workspace(byId('myTeam114'),null);
+}});

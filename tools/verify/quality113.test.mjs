@@ -54,3 +54,13 @@ test('backup guard and admin report SQL contracts',()=>{
  assert.match(file('sql/report112.sql'),/revoke all on function public.elixir_continuity112\(\) from public,anon/i);
  assert.match(file('sql/continuity112.sql'),/Missing confirmed archive version/);
 });
+
+import {range,totals} from '../../js/member/pay114.js';
+test('Damascus weekly and monthly calendar boundaries',()=>{
+ assert.deepEqual(range('2027-01-01','week'),{date:'2026-12-26',days:7});
+ assert.equal(range('2028-02-10','month').days,29);
+});
+test('Only completed attendance earns fixed pay, including overnight duty',()=>{
+ const d={starts:'2027-01-01T22:00:00+03:00',arrived:'2027-01-01T22:05:00+03:00',left_at:'2027-01-02T06:00:00+03:00',status:'present',pay:500};
+ assert.deepEqual(totals([d,{...d,status:'absent'},{...d,left_at:null},{...d,status:'cancelled'}]),{minutes:475,pay:500,late:10,absent:1,present:2,closed:1,planned:0});
+});
