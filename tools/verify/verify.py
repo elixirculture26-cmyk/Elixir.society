@@ -143,7 +143,7 @@ def member(browser, url, shots):
     p.fill("#newPost", "منشور باسم غير مسموح")
     p.click("#sendShared")
     p.wait_for_timeout(300)
-    check("رفض الاسم المنتحل يظهر بسبب واضح والنص محفوظ", "اسم العرض غير مسموح" in p.inner_text("#postInfo") and p.input_value("#newPost") == "منشور باسم غير مسموح")
+    check("رفض الاسم المنتحل يظهر بسبب واضح والنص محفوظ", "الاسم غير مسموح" in p.inner_text("#postInfo") and p.input_value("#newPost") == "منشور باسم غير مسموح")
     s.backend.fail.clear()
 
     s.section("jobs")

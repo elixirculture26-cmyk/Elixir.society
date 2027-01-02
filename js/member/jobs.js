@@ -151,13 +151,13 @@ const doneMessages = {
 function openContactForm(op, id) {
   const apply = op === 'apply';
   if (apply && !store.member.user_metadata?.display_name) {
-    notify('احفظ اسم العرض أولاً.');
+    notify('احفظ الاسم أولاً.');
     return openProfile();
   }
   const post = findPost(id);
   if (!post) return;
   openModal(`<form id="contactForm"><h2>${apply ? 'التقديم على فرصة' : 'تفعيل التقديم'}</h2><p><b>${esc(post.body.split('\n').slice(0, 2).join(' · '))}</b></p>${period(slotFor(id))}<p>${esc(post.author)}</p>${phoneField('contactNumber')}
-    ${apply ? '<label>نبذة مهنية لصاحب الفرصة (اختياري)<textarea id="jobNote" rows="4" maxlength="600" placeholder="خبرتك وتوقيت تفرغك، دون بيانات اتصال"></textarea></label><p class="muted">سيصل اسم العرض والنبذة إلى ناشر الفرصة. يظهر اسمك وحالة الطلب وتوقيته للإدارة. يمكنك التقديم مرة واحدة.</p>' : ''}
+    ${apply ? '<label>نبذة مهنية لصاحب الفرصة (اختياري)<textarea id="jobNote" rows="4" maxlength="600" placeholder="خبرتك وتوقيت تفرغك، دون بيانات اتصال"></textarea></label><p class="muted">سيصل الاسم والنبذة إلى ناشر الفرصة. يظهر اسمك وحالة الطلب وتوقيته للإدارة. يمكنك التقديم مرة واحدة.</p>' : ''}
     ${apply?`<details><summary>مراجعة وإرفاق سيرة ذاتية</summary><p>راجع النسخة قبل الإرسال. لا تضف أرقاماً أو بيانات اتصال. يستطيع ناشر الفرصة قراءتها أثناء دراسة الطلب وبعد القبول حتى سحب الطلب أو إغلاق الفرصة.</p><textarea id="attach94" rows="10" maxlength="12000">${esc(applicationText())}</textarea><label><input id="consent94" type="checkbox"> أوافق على إرفاق النسخة أعلاه بهذا الطلب</label></details>`:''}
     <p id="jobError"  class="error" role="alert"></p><div class="form-actions"><button>${apply ? 'إرسال الطلب' : 'حفظ الرقم'}</button>${button('إلغاء', 'closeModal', { cls: 'alt' })}</div></form>`);
   byId('contactForm').onsubmit = event => {
