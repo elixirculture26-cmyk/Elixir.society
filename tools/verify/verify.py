@@ -209,6 +209,7 @@ def member(browser, url, shots):
     check("لا أخطاء في المتصفح (عضو)", not s.errors, s.errors[:3])
 
     p.click("#signup")
+    p.check('[name="memberPath"][value="shift"]')
     p.fill("#displayName", "عضو جديد")
     p.fill("#mail", "new@example.com")
     p.fill("#pass", "short")
@@ -221,7 +222,7 @@ def member(browser, url, shots):
     p.wait_for_timeout(300)
     signup = s.called("/auth/v1/signup")
     data = signup[0][3] if signup else {}
-    check("إنشاء حساب مع رمز Turnstile وإصدار السياسة", len(signup) == 1 and data["gotrue_meta_security"]["captcha_token"] and data["data"]["policy760"] == "7.6")
+    check("إنشاء حساب مع رمز Turnstile وإصدار السياسة", len(signup) == 1 and data["gotrue_meta_security"]["captcha_token"] and data["data"]["policy760"] == data["data"]["terms10"] == "10.0" and data["data"]["elixir_paths111"] == ["shift"])
 
     s = Session(browser, url)
     s.page.goto(url + "/#type=recovery&access_token=R")

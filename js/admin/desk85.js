@@ -1,4 +1,4 @@
-import {refreshWatch,clearWatch} from './supervisor11.js?v=112b';
+import {refreshWatch,clearWatch} from './supervisor11.js?v=113';
 import {showRights} from '../shared/rights10.js';
 import {permissions97} from './permissions97.js';
 import {credentials94} from './credentials94.js';

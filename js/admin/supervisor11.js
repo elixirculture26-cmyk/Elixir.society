@@ -1,3 +1,4 @@
+import {readiness} from './readiness113.js';
 import {archive112,copyDay112} from './probe112.js';
 import {api,epoch,signedIn} from './session.js';
 import {byId as $,esc as e} from '../core/dom.js';
@@ -124,10 +125,14 @@ async function health112(valid){
  if(h&&(!h.watch||Date.parse(h.checked)-Date.parse(h.watch)>600000))warnings.push('تأخّر فحص المراقب الداخلي.');
  const weeks=h?.jobs||[];
  if(weeks[0]?.failed)warnings.push('سُجّل فشل في بعض المهام المجدولة. راجع التقرير الأسبوعي.');
+ const {count,checks}=readiness(h,archive,b);
  const line='<p>الأساسية · '+(h?'متصلة':'غير مؤكدة')+' &nbsp; الأرشيف · '+(archive?'متصل':'غير مؤكد')+'</p>'+
  warnings.map(x=>'<p role="alert" style="color:#a03928">'+e(x)+'</p>').join('');
  summary.innerHTML=card('سلامة النظام',line+jump(8,'عرض تقرير الاستمرارية'));
- report.innerHTML=card('سلامة النظام واستمرارية التشغيل',line+
+ report.innerHTML=card('جاهزية التشغيل · '+count+' من '+checks.length,
+ '<ul>'+checks.map(([label,ok])=>'<li>'+e(label)+' · '+(ok?'مؤكّد':'يحتاج تحققًا')+'</li>').join('')+'</ul>'+
+ '<small>تخص هذه المؤشرات التشغيل والنسخ فقط. يلزم اختبار تأكيد البريد وتجربة الأعضاء قبل الإطلاق.</small>')+
+ card('سلامة النظام واستمرارية التشغيل',line+
  '<p class="muted">آخر فحص · '+dt(h?.checked)+'<br>آخر نشاط للأعضاء أو إضافة منشور · '+dt(h?.activity)+'</p>'+
  '<p>موسوم كمؤرشف في القاعدة الأساسية · '+(h?.marked??'—')+'</p>'+
  '<p>آخر يوم نسخ في الأرشيف الثاني · <bdi>'+e(day===false?'غير متاح':day||'لا توجد نسخ')+'</bdi></p>'+

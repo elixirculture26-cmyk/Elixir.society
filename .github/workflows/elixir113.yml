@@ -1,0 +1,32 @@
+name: Elixir quality
+on:
+  pull_request:
+  push:
+    branches: [main, quality/elixir-113]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.14.0'
+      - name: Validate modules and contracts
+        run: |
+          node --version
+          find js -name '*.js' -exec sh -ec 'for f; do node --input-type=module --check < "$f"; done' sh {} +
+          node --check tools/editor/worker.mjs
+          node --test tools/verify/quality113.test.mjs
+      - name: Registration and dashboards with local fixtures
+        run: |
+          python3 -m venv "$RUNNER_TEMP/elixir"
+          source "$RUNNER_TEMP/elixir/bin/activate"
+          pip install playwright==1.55.0
+          python -m playwright install chromium --only-shell
+          python tools/verify/paths113.py
