@@ -17,7 +17,7 @@ globalThis.fetch=async (url,opt)=>{
  assert.ok(url.endsWith('elixir_rights10'));
  const {op,args}=JSON.parse(opt.body);
  if(op==='accept'){
-  assert.deepEqual(args,{privacy:'10.0',terms:'10.0'});
+  assert.deepEqual(args,{privacy:'10.1',terms:'10.1'});
   recorded=true;
  }
  return Response.json({agreed:recorded?'2026-12-27':null,blocked:[],items:[]});

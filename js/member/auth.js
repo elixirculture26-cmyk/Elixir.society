@@ -1,3 +1,4 @@
+import { policyVersion } from '../core/policy.js';
 import {roles,choices,selected,bindChoices} from './roles111.js';
 import {passwordProblem} from '../core/password101.js';
 import {stopPush} from './push96.js';
@@ -13,7 +14,6 @@ import { cleanName } from './rank84.js';
 import { nameProblem } from './names.js';
 
 let registering = false;
-const policyVersion = '10.0';
 
 const setBusy = busy => {
   byId('submitLogin').disabled = byId('signup').disabled = busy;

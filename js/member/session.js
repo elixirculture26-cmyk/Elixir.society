@@ -1,9 +1,10 @@
 import {rights} from '../shared/rights10.js';
+import {policyVersion} from '../core/policy.js';
 async function acceptPolicies(){
  const dialog=document.createElement('dialog');
  dialog.className='sheet';
- dialog.innerHTML=`<form method="dialog"><h2>مراجعة الوثيقتين · 10.0</h2>
- <p>حدّثنا كيفية مشاركة السيرة عند التقديم والتوثيق والإشعارات والاستضافة خارج سورية وآلية الاعتراض والحذف. لطلب حقوقك دون الموافقة راسل elixir.culture26@gmail.com.</p>
+ dialog.innerHTML=`<form method="dialog"><h2>مراجعة الوثيقتين · ${policyVersion}</h2>
+ <p>أضفنا في الإصدار 10.1 ما يحفظه صاحب الصيدلية عن فريقه: الاسم والرقم والمواعيد والحضور والأجر، ومن يراها وكيف تُحذف. وتشرح الوثيقتان مشاركة السيرة والتوثيق والإشعارات والاستضافة خارج سورية. لطلب حقوقك دون الموافقة راسل elixir.culture26@gmail.com.</p>
  <label class="check"><input type="checkbox" required><span>أوافق على <a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية ومعالجة بياناتي</a>.</span></label>
  <label class="check"><input type="checkbox" required><span>أوافق على <a href="/terms.html" target="_blank" rel="noopener">قواعد الاستخدام</a>.</span></label>
  <button value="yes">موافقة ومتابعة</button> <button value="no" formnovalidate class="alt">خروج</button></form>`;
@@ -108,12 +109,20 @@ export async function enter(candidate, notice = '') {
       const agreed=await acceptPolicies();
       if(started!==version)return;
       if(!agreed)return logout();
-      data=await rights(api,'accept',{privacy:'10.0',terms:'10.0'});
+      data=await rights(api,'accept',{privacy:policyVersion,terms:policyVersion});
     }
     if(started!==version)return;
     if(!data?.agreed)throw Error('consent');
     document.getElementById('rightsAlert10').hidden=!(data.limited||data.blocked.length||data.items.some(x=>x.status==='ready'||x.status==='issued'&&x.kind==='warning'));
-  }catch(error){if(started===version)leave('تعذر التحقق من الموافقة.');throw error}
+  }catch(error){
+    if(started===version){
+      const kept=savedSession();
+      leave('تعذر التحقق من الموافقة. تحقق من الاتصال ثم حدّث الصفحة.');
+      // انقطاع الشبكة ليس رفضاً. نُبقي الجلسة المحفوظة ليعيد التحديث المحاولة.
+      if(kept&&![401,403].includes(error.status)&&error.message!=='consent')try{sessionStorage.setItem(storageKey,JSON.stringify(kept))}catch{}
+    }
+    throw error;
+  }
   remember(session);
   store.member = user;
   for (const hook of enterHooks) hook(user, notice);

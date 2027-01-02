@@ -176,6 +176,7 @@ async function find(e){
  }catch{out.textContent='تعذر البحث. اختر موعداً مستقبلياً خلال 180 يوماً وتأكد من الاتصال.';}
  finally{submit.disabled=false;}
 }
+export const refreshRelief=()=>{if(store.member&&!changing)return update87('list');};
 async function update87(op,payload={}){
  const seq=++reliefSeq;
  changing=op!=='list';

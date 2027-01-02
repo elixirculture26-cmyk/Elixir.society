@@ -24,6 +24,8 @@ class Member(Backend):
         if name == "elixir_pharmacy114":
             args=body["args"]
             branch=args.get("branch")
+            if op in ("notices","seen"):
+                return []
             if op=="mine":
                 return {"teams":[]}
             if op=="staff":
@@ -78,7 +80,7 @@ def flow(browser, url, role, label):
     requests = [x[3] for x in backend.calls if x[1]=="/auth/v1/signup"]
     assert len(requests)==1 and requests[0]["gotrue_meta_security"]["captcha_token"]
     backend.profile = data = requests[0]["data"]
-    assert data["terms10"]==data["policy760"]=="10.0"
+    assert data["terms10"]==data["policy760"]=="10.1"
     assert data["elixir_paths111"]==[role] and data["elixir_doctor"]==(role!="student")
     p.fill("#pass","Sample-Blue!79Qz")
     p.click("#submitLogin")
@@ -90,6 +92,7 @@ def flow(browser, url, role, label):
         expect(panel.locator(".rxMetrics")).to_be_visible()
         panel.locator('[data-rx="staff"]').click()
         panel.locator('[name="label"]').fill("سلمى")
+        panel.locator('form [type="checkbox"]').check()
         panel.locator('[type="submit"]').click()
         expect(panel).to_contain_text("سلمى")
         panel.locator('[data-rx="invite"]').click()

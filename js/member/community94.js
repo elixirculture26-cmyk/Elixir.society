@@ -13,12 +13,14 @@ import {needPosts,findPost,homeFilter} from './posts.js';
 import {chat,openPeer} from './chat.js';
 import {unread as support} from '../shared/support.js';
 import {pulse} from './pulse.js';
+import {teamNotices,teamUnread,teamUrgent,teamCard,refreshTeam,onTeam} from './team116.js';
 
 const rpc=(op,args={})=>api('/rest/v1/rpc/elixir_community94','POST',{op,args});
 const btn=(label,arg,extra='',primary=false)=>button(label,'hub94',{arg,extra,cls:primary?'mini':'mini alt'});
 const kinds={identity:'الهوية',degree:'الشهادة',founder:'عضو مؤسس'};
 const states={pending:'بانتظار التحقق',approved:'معتمد',rejected:'مرفوض',revoked:'مسحوب'};
 let profile,mode='',messages=0,limit=15,seq=0,failed=false,initial=true,busy=false;
+onTeam(()=>draw94());
 const views=new Set();
 let observer;
 export function reset94(){
@@ -38,7 +40,7 @@ export async function load94(op='load',args={}){
  }catch(e){
   if(n!==seq)return;
   failed=true;
-  if(op!=='load')notify(e.reason==='EX097' ? 'هذا الإجراء موقوف لحسابك. يمكنك مراسلة الإدارة للمراجعة.' : e.status===409?'يوجد طلب سابق. راجع شبكة العلاقات.':'تعذّر الحفظ. تحقق من ظهور الملفين والاتصال.');
+  if(op!=='load')notify(e.status===429?'بلغت حد طلبات التواصل. حاول لاحقاً، أو انتظر رد العضو.':e.reason==='EX097' ? 'هذا الإجراء موقوف لحسابك. يمكنك مراسلة الإدارة للمراجعة.' : e.status===409?'يوجد طلب سابق. راجع شبكة العلاقات.':'تعذّر الحفظ. تحقق من ظهور الملفين والاتصال.');
  }finally{if(n===seq){busy=false;draw94();}}
 }
 export function draw94(total=messages){
@@ -52,7 +54,10 @@ export function draw94(total=messages){
  if(active?.dataset?.post&&findPost(active.dataset.post))active.innerHTML=jobButtons(active.dataset.post);
  const jobs=jobState?.requests||[],links=profile?.links||[],matches=matchState();
  const pending=links.filter(x=>x.incoming&&x.state==='pending');
- const count=messages+jobs.filter(x=>x.unread).length+requests.filter(x=>x.unread).length+matches.fresh.length;
+ const count=messages+jobs.filter(x=>x.unread).length+requests.filter(x=>x.unread).length+matches.fresh.length+teamUnread().length;
+ const team=document.querySelector('#pathHome [data-click=team114]');
+ const mineTeam=teamNotices.filter(x=>!x.seen&&!x.own).length;
+ if(team)team.textContent='فريقي ودعواتي'+(mineTeam?' · '+mineTeam:'');
  const founder=profile?.badges.some(x=>x.kind==='founder'&&x.state==='approved');
  bar.innerHTML=btn('مركز الإشعارات'+(count?' · '+count:''),'all','',true)+btn('متابعة الطلبات','track')+btn('شبكتي'+(pending.length?' · '+pending.length:''),'network')+btn('تخصيص الرئيسية','home')+(founder?chip('عضو مؤسس'):'');
  if(!mode){root.innerHTML='';return;}
@@ -78,6 +83,8 @@ export function draw94(total=messages){
    html+=`<div class="row">${btn('رسائل الأعضاء · '+Math.max(0,messages-support),'messages')}${btn('رسائل الإدارة · '+support,'support')}${btn('طلبات التواصل · '+pending.length,'network')}</div>`;
    if(matches.fresh.length)html+=button('فرص مناسبة · '+matches.fresh.length,'mxTab',{arg:'new'})+button('قراءة كل تنبيهات الفرص','mxRead');
    if(requests.some(r=>r.unread))html+=btn('قراءة تحديثات البديل','seen');
+   if(teamUnread().length)html+=button('قراءة كل تنبيهات الفريق','team116');
+   for(const x of teamUnread())items.push({urgent:teamUrgent(x),date:x.created,card:()=>teamCard(x)});
   }
   if(todo&&pending.length)html+=btn('طلبات التواصل · '+pending.length,'network');
   const include=(type,incoming,unread,action)=>all?unread:todo?action:mode==='in'?incoming:mode==='sent'?!incoming:mode==='track'||mode===type;
@@ -98,7 +105,7 @@ export function draw94(total=messages){
  const output=html+'</section>';
  if(root._last94!==output||!root.innerHTML){root.innerHTML=output;root._last94=output;}
 }
-function refresh(){load94();syncJobs({force:true});pulse();}
+function refresh(){load94();refreshTeam();syncJobs({force:true});pulse();}
 function open(mode94){mode=mode94;limit=15;draw94();byId('hubBar').scrollIntoView({block:'nearest'});}
 async function mine(){
  openModal('<section id="mine94">جارٍ جلب منشوراتك…</section>');

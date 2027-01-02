@@ -82,7 +82,7 @@ function drawSides() {
   const { member, data } = store;
   const { profile } = data;
   byId('left').innerHTML = !member ? '' : `<section class="side-block"><div class="person"><div class="avatar">${avatar(picture, profile.name)}</div><div class="person-text"><b>${esc(professionalName(member.user_metadata,profile.name))}</b><div class="muted">${esc([profile.role, profile.city].filter(Boolean).join(' · '))}</div></div></div>
-    ${profile.bio ? `<p class="muted clamp">${esc(profile.bio)}</p>` : ''}${chip('غير موثق — تجريبي')}
+    ${profile.bio ? `<p class="muted clamp">${esc(profile.bio)}</p>` : ''}
     <dl class="facts"><div><dt>اتصالاتي</dt><dd>${data.connections.length}</dd></div><div><dt>طلباتي</dt><dd id="sentCount">${sentCount()}</dd></div></dl>
     ${button('تعديل ملفي', 'openProfile', { cls: 'alt wide' })}</section>
     <section class="side-block"><h3>الخصوصية</h3><p class="muted">ملفك: ${profile.privacy === 'private' ? 'خاص' : 'للأعضاء'}</p><p class="muted">إخفاء ملفك من الدليل لا يخفي اسمك في المنشورات المعتمدة.</p></section>`;

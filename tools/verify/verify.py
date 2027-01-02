@@ -50,6 +50,13 @@ class Session:
         self.page.evaluate("s => [...document.querySelectorAll(s)].at(-1).click()", f'#nav [data-click="section"][data-arg="{name}"]')
         self.page.wait_for_timeout(200)
 
+    def desk(self, tab):
+        """يفتح قسماً من لوحة الإدارة مع كل ما يُطوى داخله."""
+        self.page.click(f'#deskNav [data-tab="{tab}"]')
+        self.page.wait_for_timeout(300)
+        self.page.evaluate("t => document.querySelectorAll(`#tab${t} > details, #tab${t} > section > details`).forEach(d => d.open = true)", tab)
+        self.page.wait_for_timeout(200)
+
     def called(self, text, op=None):
         return [c for c in self.backend.calls if text in c[1] and (op is None or c[3].get("op") == op)]
 
@@ -109,15 +116,36 @@ def security(browser, url):
         s.page.evaluate("a => document.querySelector(`.menu [data-click=${a}]`).click()", action)
         s.page.wait_for_timeout(200)
         s.page.keyboard.press("Escape")
-    s.page.evaluate("document.querySelector('[data-click=supportDeletion]').click()")
+    for mode in ("all", "track", "todo", "network", "home"):
+        s.page.evaluate("m => document.querySelector(`#hubBar [data-arg=${m}]`)?.click()", mode)
+        s.page.wait_for_timeout(150)
+    s.page.evaluate("document.querySelector('.menu [data-click=rights10]').click()")
     s.page.wait_for_timeout(300)
+    s.page.keyboard.press("Escape")
+    for path in (["shift"], ["owner"], ["student"]):
+        s.backend.paths = path
+        s.page.evaluate("document.querySelector('#pathHome [data-click=paths12][data-arg=prefs]').click()")
+        s.page.wait_for_timeout(300)
+        s.page.evaluate("p => document.querySelector(`#paths12 [data-arg=${p}]`)?.click()", path[0])
+        s.page.wait_for_timeout(300)
+        for tab in ("team", "calendar", "attendance", "pay", "settings", "home"):
+            s.page.evaluate("t => document.querySelector(`#branchPanel114 [data-rx=tab][data-id=${t}]`)?.click()", tab)
+            s.page.wait_for_timeout(120)
+        if path == ["owner"]:
+            check("محتوى خبيث داخل إدارة الصيدلية معروض كنص", s.page.locator("#branchPanel114").count() == 1 and "onerror" in s.page.inner_text("#branchPanel114"))
+        s.page.keyboard.press("Escape")
     check("محتوى خبيث في كل أقسام العضو لا يُنفّذ", not s.pwned)
 
     s = Session(browser, url, hostile=True).login("/admin/")
     s.page.evaluate("document.querySelectorAll('#panel details').forEach(d => d.open = true)")
+    shown = 0
+    for tab in range(9):
+        s.desk(tab)
+        shown += len(s.page.inner_text("#panel"))
+    s.desk(2)
     s.page.click("#membersButton")
     s.page.wait_for_timeout(600)
-    check("محتوى خبيث في لوحة الإدارة لا يُنفّذ", not s.pwned and len(s.page.inner_text("#panel")) > 2000)
+    check("محتوى خبيث في لوحة الإدارة لا يُنفّذ", not s.pwned and shown > 2000)
     bad = s.page.evaluate("[...document.querySelectorAll('a')].filter(a => a.protocol === 'javascript:').length")
     check("لا توجد روابط javascript:", bad == 0)
 
@@ -149,7 +177,7 @@ def member(browser, url, shots):
     s.section("jobs")
     p.click('#jobTabs [data-arg="browse"]')
     links = p.eval_on_selector_all("#externalContent .contact a", "a => a.map(x => x.getAttribute('href'))")
-    check("رقم التواصل يظهر للعضو باتصال وواتساب", links == ["tel:+963912345678", "https://wa.me/963912345678"], links)
+    check("رقم التواصل يظهر للعضو باتصال وواتساب", links == ["tel:+963912345678", "https://wa.me/963912345678", "https://t.me/+963912345678"], links)
     p.click(".compose summary")
     p.fill('[data-input="postField"][data-arg="0"]', "وردية ليلية")
     p.fill('[data-input="postField"][data-arg="1"]', "صيدلية الشام")
@@ -160,8 +188,8 @@ def member(browser, url, shots):
     p.fill("#newPost", "تغطية وردية ليلية")
     p.click("#sendShared")
     p.wait_for_timeout(300)
-    jobs = s.called("elixir_jobs_v6", "publish")
-    args = jobs[0][3]["args"] if jobs else {}
+    jobs = s.called("elixir_match86", "submit")
+    args = jobs[0][3]["payload"]["post"] if jobs else {}
     check("نشر وردية بموعد ورقم بأرقام عربية", args.get("phone") == "+963912345678" and args.get("slots") == [{"start": "2099-01-01T20:00", "end": "2099-01-02T02:00"}], args)
 
     p.click('#jobTabs [data-arg="inbox"]')
@@ -222,7 +250,7 @@ def member(browser, url, shots):
     p.wait_for_timeout(300)
     signup = s.called("/auth/v1/signup")
     data = signup[0][3] if signup else {}
-    check("إنشاء حساب مع رمز Turnstile وإصدار السياسة", len(signup) == 1 and data["gotrue_meta_security"]["captcha_token"] and data["data"]["policy760"] == data["data"]["terms10"] == "10.0" and data["data"]["elixir_paths111"] == ["shift"])
+    check("إنشاء حساب مع رمز Turnstile وإصدار السياسة", len(signup) == 1 and data["gotrue_meta_security"]["captcha_token"] and data["data"]["policy760"] == data["data"]["terms10"] == "10.1" and data["data"]["elixir_paths111"] == ["shift"])
 
     s = Session(browser, url)
     s.page.goto(url + "/#type=recovery&access_token=R")
@@ -300,6 +328,7 @@ def captcha(browser, url):
 def admin(browser, url):
     s = Session(browser, url).login("/admin/")
     p = s.page
+    s.desk(2)
     p.click("#membersButton")
     check("المدير يرى صاحب الحساب والاسم المختلف", "اسم مختلف" in p.inner_text("#items") and PEER[:8] in p.inner_text("#items"))
     p.click('#items article:has-text("ينتظر المراجعة") button:has-text("اعتماد ونشر")')
@@ -307,7 +336,7 @@ def admin(browser, url):
     patch = [c for c in s.backend.calls if c[0] == "PATCH"]
     check("اعتماد منشور يشترط حالته السابقة", len(patch) == 1 and uid(6) in patch[0][1] and "status=eq.pending" in patch[0][1] and patch[0][3] == {"status": "approved"})
     p.click("#sourcesButton")
-    p.click('details:has(#manualForm) summary')
+    p.click('#sourcesPane details:has(#manualForm) > summary')
     p.select_option('#manualForm [name="kind"]', "course")
     p.fill('#manualForm [name="title"]', "دورة في مراجعة الأدوية")
     p.fill('#manualForm [name="summary"]', "للتواصل 0912345678")
@@ -322,16 +351,16 @@ def admin(browser, url):
     check("الإضافة اليدوية تصل إلى المراجعة", batch[0]["kind"] == "course" and batch[0]["phone"] == "+963116123456" and batch[0]["until"] > batch[0]["date"] and "بانتظار المراجعة" in p.inner_text("#manualStatus"))
     draft = p.locator("#editorList article.job")
     draft.locator("details summary").click()
-    draft.locator("textarea").fill("للتواصل 0933111222")
+    draft.locator("textarea").first.fill("للتواصل 0933111222")
     draft.locator('[data-arg="edit"]').click()
-    check("رقم داخل الملخص: سبب واضح والنص باقٍ", "خانة «رقم التواصل»" in p.inner_text("#toast") and "0933111222" in draft.locator("textarea").input_value() and not s.called("content_v7", "edit"))
-    draft.locator("textarea").fill("مطلوب صيدلي لمستودع أدوية")
+    check("رقم داخل الملخص: سبب واضح والنص باقٍ", "خانة «رقم التواصل»" in p.inner_text("#toast") and "0933111222" in draft.locator("textarea").first.input_value() and not s.called("content_v7", "edit"))
+    draft.locator("textarea").first.fill("مطلوب صيدلي لمستودع أدوية")
     draft.locator('input[type="tel"]').fill("0933 111 222")
     draft.locator('[data-arg="edit"]').click()
     p.wait_for_timeout(300)
     edits = s.called("content_v7", "edit")
     check("حفظ رقم التواصل من لوحة الإدارة", len(edits) == 1 and edits[0][3]["args"]["phone"] == "+963933111222")
-    p.click("#sourcesBox summary")
+    s.desk(3)
     p.fill('#sourceForm [name="label"]', "مصدر داخلي")
     p.fill('#sourceForm [name="url"]', "https://server.internal/")
     p.click("#sourceSave")
@@ -345,6 +374,7 @@ def admin(browser, url):
     s = Session(browser, url)
     s.backend.fail["post_owners78"] = 404
     s.login("/admin/")
+    s.desk(2)
     s.page.click("#membersButton")
     check("اللوحة تعمل قبل تنفيذ ملف SQL الأمني", s.page.locator("#ownersNotice").is_visible() and s.page.locator("#items article").count() == 8)
 
@@ -375,7 +405,12 @@ def scale(browser, url):
         p.wait_for_timeout(60)
     idle = [c[1].split("/rpc/")[-1] for c in s.backend.calls]
     pulses = [c for c in idle if c == "elixir_pulse83"]
-    check("خمول 10 دقائق: نبضة في الدقيقة ولا شيء آخر", 9 <= len(pulses) <= 11 and len(idle) - len(pulses) <= 1, idle)
+    check("خمول 10 دقائق: نبضة في الدقيقة وتحديث واحد للفرص", 9 <= len(pulses) <= 11 and len(idle) - len(pulses) <= 3, idle)
+    s.backend.calls.clear()
+    s.backend.stamp = "2"
+    p.clock.run_for(60000)
+    p.wait_for_timeout(100)
+    check("دعوة بديل جديدة تصل خلال دقيقة دون جلب الفرص", len(s.called("relief87")) == 1 and not s.called("match86"), [c[1][-30:] for c in s.backend.calls])
 
     s.backend.calls.clear()
     p.fill("#search", "قديم رقم 7")
@@ -433,6 +468,122 @@ def scale(browser, url):
     check("لا أخطاء في المتصفح (الحمل)", not s.errors, s.errors[:3])
 
 
+def personas(browser, url, shots):
+    """أعضاء مختلفون على هواتف مختلفة ينجزون أول مهمة لهم."""
+    people = [("طالبة بهاتف صغير", "student", 4, (320, 568)), ("صيدلي مناوب", "shift", 1, (360, 780)), ("صاحب صيدلية", "owner", 0, (390, 844)), ("خريجة على لوحي", "graduate", 3, (820, 1180))]
+    for label, path, index, size in people:
+        s = Session(browser, url, size=size)
+        s.backend.agreed, s.backend.paths = False, [path]
+        p = s.page
+        overflow = lambda: p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        p.goto(url)
+        p.wait_for_timeout(300)
+        wide = [("زائر", overflow())]
+        p.click("#signup")
+        box = p.locator("#roleChoices input").nth(index)
+        box.check()
+        p.fill("#displayName", "عضو جديد")
+        p.fill("#mail", "new@example.com")
+        p.fill("#pass", "sama-zaytoun-nahr")
+        p.check("#acceptPrivacy")
+        p.check("#acceptRules")
+        wide.append(("تسجيل", overflow()))
+        if shots:
+            p.screenshot(path=f"{shots}/persona-{path}-signup.png", full_page=True)
+        p.click("#submitLogin")
+        p.wait_for_timeout(300)
+        signup = s.called("/auth/v1/signup")
+        check(f"{label}: التسجيل يرسل الحالة المهنية", len(signup) == 1 and signup[0][3]["data"]["elixir_paths111"] == [path] and "راجع بريدك" in p.inner_text("#feedback"))
+        p.fill("#mail", "rana@example.com")
+        p.fill("#pass", "correct-horse-1")
+        p.click("#submitLogin")
+        p.wait_for_selector("dialog.sheet[open] input[type=checkbox]")
+        check(f"{label}: الموافقة مطلوبة قبل الدخول", p.locator("#login").is_visible())
+        for box in p.locator("dialog[open] input[type=checkbox]").all():
+            box.check()
+        p.click('dialog[open] button[value="yes"]')
+        p.wait_for_selector("#login", state="hidden")
+        p.wait_for_timeout(500)
+        for name in SECTIONS:
+            s.section(name)
+            wide.append((name, overflow()))
+        s.section("feed")
+        if shots:
+            p.screenshot(path=f"{shots}/persona-{path}-home.png")
+        p.click('#pathHome .tile111')
+        p.wait_for_timeout(400)
+        wide.append(("لوحة", p.evaluate("(m => m.scrollWidth - m.clientWidth)(document.querySelector('#modal'))")))
+        if path == "owner":
+            panel = p.locator("#branchPanel114")
+            for tab in ("home", "team", "calendar", "attendance", "pay", "settings"):
+                panel.locator(f'.rxTabs [data-rx="tab"][data-id="{tab}"]').click()
+                p.wait_for_timeout(120)
+                wide.append(("صيدلية " + tab, p.evaluate("(m => m.scrollWidth - m.clientWidth)(document.querySelector('#modal'))")))
+            panel.locator('.rxTabs [data-id="team"]').click()
+            p.wait_for_timeout(120)
+            s.backend.calls.clear()
+            check("الحذف النهائي متاح للموظف الموقوف فقط", panel.locator('[data-rx="remove"]').count() == 1)
+            panel.locator('[data-rx="remove"]').click()
+            p.wait_for_timeout(200)
+            check("حذف سجل موظف بعد التأكيد", len(s.called("pharmacy114", "remove")) == 1)
+            panel.locator('[data-rx="staff"]').first.click()
+            panel.locator('[name="label"]').fill("موظف جديد")
+            panel.locator('form [type="submit"]').click()
+            check("إضافة موظف تتطلب تأكيد إذنه", not s.called("pharmacy114", "staff"))
+            panel.locator('[data-rx="back"]').click()
+            panel.locator('.rxTabs [data-id="home"]').click()
+            p.wait_for_timeout(120)
+            check("صاحب صيدلية: مناوبة الأمس الليلية المستمرة تظهر اليوم", "مستمرة من الأمس" in panel.inner_text())
+            check("صاحب صيدلية: الأزرار خارج شبكة الأرقام", panel.locator(".rxMetrics > *").count() == 4 and panel.locator(".rxMetrics button").count() == 0)
+            if shots:
+                p.screenshot(path=f"{shots}/pharmacy-home.png")
+            p.click("#paths12 .rxAds > summary")
+            p.click('#paths12 [data-arg="publish"]')
+            p.check('[name="branches"]')
+            p.fill('[name="body"]', "خبرة سنة على الأقل")
+            p.fill('[name="phone"]', "٠٩١٢٣٤٥٦٧٨")
+            p.fill('[name="pay"]', "50000")
+            p.fill('[name="start"]', "2099-01-01T14:00")
+            p.fill('[name="end"]', "2099-01-01T20:00")
+            p.click("#paths12 form [type=submit]")
+            p.wait_for_timeout(300)
+            sent = s.called("paths12", "publish")
+            check("صاحب صيدلية: جدولة وردية لفرعه", len(sent) == 1 and sent[0][3]["args"]["phone"] == "+963912345678" and "للمراجعة" in p.inner_text("#paths12 [role=status]"))
+        if shots:
+            p.screenshot(path=f"{shots}/persona-{path}-desk.png")
+        check(f"{label}: لا تمرير أفقي في أي شاشة", all(x <= 0 for _, x in wide), [x for x in wide if x[1] > 0])
+        check(f"{label}: لا أخطاء في المتصفح", not s.errors, s.errors[:3])
+
+    s = Session(browser, url, size=(390, 844)).login()
+    p = s.page
+    check("زر الفريق يعرض عدد تنبيهات العضو", "فريقي ودعواتي · 2" in p.inner_text("#pathHome"), p.inner_text("#pathHome"))
+    p.locator('#hubBar [data-arg="all"]').click()
+    p.wait_for_timeout(300)
+    hub = p.inner_text("#hubPanel")
+    check("إلغاء المناوبة يظهر أولاً في مركز الإشعارات", 0 < hub.find("أُلغيت مناوبتك") < hub.find("أُضيفت لك 4 مناوبات") and "طلب عضو الارتباط بسجل رنا" in hub)
+    if shots:
+        p.locator("#hubPanel").screenshot(path=f"{shots}/team-notices.png")
+    p.locator("#hubPanel button", has_text="قراءة كل تنبيهات الفريق").click()
+    p.wait_for_timeout(300)
+    check("قراءة التنبيهات تزيلها", "أُلغيت مناوبتك" not in p.inner_text("#hubPanel") and "·" not in p.inner_text('#pathHome [data-click="team114"]'))
+    text = p.inner_text("body")
+    check("لا عبارات تجريبية أمام الأعضاء", "تجريبي" not in text and "للتجربة" not in text)
+    s.backend.extra = 3
+    s.section("people")
+    s.backend.fail["community94"] = 429
+    p.locator('[data-click="hub94"][data-arg="connect"]').last.click()
+    p.wait_for_timeout(300)
+    check("بلوغ حد طلبات التواصل له رسالة واضحة", "بلغت حد" in p.inner_text("#toast"))
+    s.backend.fail.clear()
+    s.backend.fail["rights10"] = 503
+    p.reload()
+    p.wait_for_timeout(600)
+    s.backend.fail.clear()
+    p.reload()
+    p.wait_for_timeout(600)
+    check("انقطاع مؤقت لا يُخرج العضو من حسابه", p.locator("#login").is_hidden())
+
+
 def layout(browser, url, shots):
     for width, height in ((320, 640), (390, 844), (820, 1100), (1280, 900)):
         s = Session(browser, url, size=(width, height)).login()
@@ -462,6 +613,7 @@ def main():
         captcha(browser, url)
         admin(browser, url)
         scale(browser, url)
+        personas(browser, url, options.shots)
         layout(browser, url, options.shots)
         browser.close()
     server.shutdown()

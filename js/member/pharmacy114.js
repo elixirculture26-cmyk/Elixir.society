@@ -17,11 +17,11 @@ const summary=r=>'<p>'+r.present+' حضور · '+r.absent+' غياب · '+r.late
 const status=d=>'<p>'+period(d)+' · '+money(d.pay)+'</p><small>'+states[d.status]+(d.arrived?' · دخول '+stampOf(d.arrived):'')+(d.left_at?' · خروج '+stampOf(d.left_at):'')+'</small>';
 export function workspace(root,branch,refresh){
  const v=version,alive=()=>root.isConnected&&v===version;
- let data,tab=branch?'home':'mine',day=dayOf(Date.now()),mode=branch?'day':'week',busy=false,notice='';
+ let data,carried=[],tab=branch?'home':'mine',day=dayOf(Date.now()),mode=branch?'day':'week',busy=false,notice='';
  const staff=id=>data.staff.find(x=>x.id===id);
  const name=id=>staff(id)?.label||'—';
  const active=()=>data.staff.filter(x=>x.active);
- const duty=id=>data.duties.find(x=>x.id===id);
+ const duty=id=>[...data.duties,...carried].find(x=>x.id===id);
  const dateBar=()=>{
   const r=range(day,mode);
   return '<div class="rxDates">'+Object.entries({day:'يوم',week:'أسبوع',month:'شهر'}).map(([k,t])=>btn(t,'mode',k,k===mode)).join('')+
@@ -31,7 +31,7 @@ export function workspace(root,branch,refresh){
   const actions=!s.active?'':s.linked?btn('فصل الحساب','revoke',s.id):s.candidate?
    '<p>طلب ربط من '+e(s.who||'عضو')+' · تحقّق من هويته قبل الموافقة</p>'+btn('تأكيد الربط','approve',s.id,true)+btn('رفض','revoke',s.id):
    btn(s.invited?'تجديد الدعوة':'دعوة للانضمام','invite',s.id)+ (s.invited?btn('إلغاء الدعوة','revoke',s.id):'');
-  return box(s.label+' · '+(!s.active?'سابق':s.linked?'مرتبط':'سجل داخلي'),'<p>'+e(s.specialty)+' <bdi>'+e(s.phone)+'</bdi></p>'+actions+btn('تعديل','staff',s.id)+btn(s.active?'إيقاف':'إعادة تفعيل','toggle',s.id));
+  return box(s.label+' · '+(!s.active?'سابق':s.linked?'مرتبط':'سجل داخلي'),'<p>'+e(s.specialty)+' <bdi>'+e(s.phone)+'</bdi></p>'+actions+btn('تعديل','staff',s.id)+btn(s.active?'إيقاف':'إعادة تفعيل','toggle',s.id)+(s.active?'':btn('حذف نهائي','remove',s.id)));
  }
  function shiftCard(d){
   const pending=d.status==='planned',started=Date.parse(d.starts)<=Date.now();
@@ -57,20 +57,21 @@ export function workspace(root,branch,refresh){
   if(tab==='mine')return '<h3>فريقي ومناوباتي الداخلية</h3>'+btn('إدخال رمز دعوة','join','',true)+dateBar()+
    (data.teams.map(t=>box(t.title,(t.linked?t.duties.map(d=>box(d.offer?'طلب تغطية مناوبة':'مناوبتي',status(d)+(d.offer?btn('قبول','accept',t.id+':'+d.id,true)+btn('اعتذار','decline',t.id+':'+d.id):''))).join('')||'<p>لا مواعيد في الفترة.</p>':'<p>بانتظار تأكيد صاحب الصيدلية</p>')+btn('إلغاء الربط','unlink',t.id))).join('')||'<p>يمكنك ربط سجلّك الداخلي بالرمز الذي يرسله صاحب الصيدلية.</p>');
   if(tab==='settings')return form('settings',field('title','اسم الصيدلية',branch.title,'text','required maxlength="80" minlength="2"')+field('place','المنطقة والعنوان',branch.place,'text','required maxlength="160" minlength="2"')+field('hours','أوقات عمل الصيدلية',data.hours||'','text','maxlength="140"'));
-  if(tab==='team')return btn('إضافة صيدلي','staff','',true)+'<p>يمكن إضافة الموظف دون حساب. لا تُدخل بياناته دون إذنه.</p>'+data.staff.map(staffCard).join('');
+  if(tab==='team')return btn('إضافة صيدلي','staff','',true)+'<p>يمكن إضافة الموظف دون حساب. لا تُدخل بياناته دون إذنه. لحذف سجل موظف أوقفه أولاً، ثم اختر «حذف نهائي».</p>'+data.staff.map(staffCard).join('');
   const rows=data.duties.filter(d=>d.status!=='cancelled');
   if(tab==='pay')return dateBar()+box('إجمالي الفترة',summary(totals(rows)))+
    '<small>يُحسب الأجر المتفق عليه كاملًا بعد تسجيل الدخول والخروج، حسب يوم بداية المناوبة، دون خصم تلقائي للتأخير. لا تشمل الأرقام الإعلانات.</small>'+
    data.staff.map(s=>{const list=rows.filter(d=>d.worker===s.id);return list.length?box(s.label,summary(totals(list))):''}).join('');
-  if(tab==='attendance')return dateBar()+'<p>تسجيل يدوي بعد بدء الموعد</p>'+(rows.filter(d=>Date.parse(d.starts)<=Date.now()).map(shiftCard).join('')||'<p>لا توجد مناوبات بدأت في هذه الفترة.</p>');
+  const night=carried.length?'<h3>مستمرة من الأمس</h3>'+carried.map(shiftCard).join(''):'';
+  if(tab==='attendance')return dateBar()+'<p>تسجيل يدوي بعد بدء الموعد</p>'+night+(rows.filter(d=>Date.parse(d.starts)<=Date.now()).map(shiftCard).join('')||'<p>لا توجد مناوبات بدأت في هذه الفترة.</p>');
   const tools='<div class="rxDates">'+btn('＋ مناوبة داخلية','plan','',true)+btn('إضافة صيدلي','staff')+'</div>';
   if(tab==='calendar')return tools+dateBar()+calendar();
   const stats=totals(rows);
   return '<h3>'+e(branch.title)+'</h3><small>'+e(branch.place)+(data.hours?' · '+e(data.hours):'')+'</small>'+
-   '<p>اليوم · '+day+' بتوقيت دمشق</p><div class="rxMetrics">'+[['الفريق',active().length],['المناوبات',rows.length],['الحضور',stats.present],['الغياب',stats.absent]].map(([t,n])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+
+   '<p>اليوم · '+day+' بتوقيت دمشق</p><div class="rxMetrics">'+[['الفريق',active().length],['المناوبات',rows.length],['الحضور',stats.present],['الغياب',stats.absent]].map(([t,n])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+'</div>'+
    tools+'<small>تُحفظ المناوبات داخل الفرع فورًا دون نشر أو مراجعة.</small>'+
    (data.staff.some(x=>x.candidate)?'<p>'+btn('طلبات ربط بانتظارك','tab','team')+'</p>':'')+
-   (rows.map(shiftCard).join('')||'<p>لا توجد مناوبات تبدأ اليوم.</p>');
+   night+(rows.map(shiftCard).join('')||'<p>لا توجد مناوبات تبدأ اليوم.</p>');
  }
  function form(op,body,id=''){
   return '<form data-save="'+op+'" data-id="'+e(id)+'">'+body+'<div class="rxDates"><button type="submit">حفظ</button>'+btn('رجوع','back')+'</div></form>';
@@ -84,7 +85,7 @@ export function workspace(root,branch,refresh){
  function editor(op,id){
   const s=id&&op==='staff'?staff(id):null,d=id&&op!=='staff'?duty(id):null;
   const select='<label>الصيدلي<select required name="staff"><option value="">اختر من الفريق</option>'+active().filter(x=>op!=='replace'||x.id!==d.worker).map(x=>'<option value="'+x.id+'" '+(x.id===d?.worker?'selected':'')+'>'+e(x.label)+(x.linked?' · مرتبط':'')+'</option>').join('')+'</select></label>';
-  if(op==='staff')return show(form(op,'<h3>بيانات الصيدلي</h3>'+field('label','الاسم',s?.label,'text','required minlength="2" maxlength="80"')+field('phone','الهاتف (اختياري)',s?.phone,'tel','maxlength="30"')+field('specialty','الاختصاص أو الدور (اختياري)',s?.specialty,'text','maxlength="80"'),id));
+  if(op==='staff')return show(form(op,'<h3>بيانات الصيدلي</h3>'+field('label','الاسم',s?.label,'text','required minlength="2" maxlength="80"')+field('phone','الهاتف (اختياري)',s?.phone,'tel','maxlength="30"')+field('specialty','الاختصاص أو الدور (اختياري)',s?.specialty,'text','maxlength="80"')+(s?'':'<label class="check"><input type="checkbox" required><span>أخبرته بأن الصيدلية تحفظ اسمه ورقمه ومواعيده وأجره في Elixir، ووافق.</span></label>'),id));
   if(op==='join')return show(form('claim','<p>سيظهر اسمك لصاحب الصيدلية لتأكيد الربط. لا تشارك الرمز.</p>'+field('code','رمز الدعوة','','text','required minlength="32" maxlength="32"')));
   if(op==='clock')return show(form('attendance','<h3>'+e(name(d.worker))+'</h3>'+field('arrived','وقت الدخول',local(d.arrived||Date.now()),'datetime-local')+field('left_at','وقت الخروج (يمكن تسجيله لاحقًا)',d.left_at?local(d.left_at):'','datetime-local','')+'<small>بتوقيت دمشق. يُحسب الأجر بعد تسجيل الخروج.</small>',id));
   if(!active().length)return show('<p>أضف أول صيدلي قبل جدولة المناوبة.</p>'+btn('إضافة صيدلي','staff','',true)+btn('رجوع','back'));
@@ -113,10 +114,17 @@ export function workspace(root,branch,refresh){
     if(op==='plan'){day=args.starts.slice(0,10);tab='calendar'}
     notice=op==='claim'?'أُرسل طلب الربط لصاحب الصيدلية.':op==='replace'&&staff(args.staff)?.linked?'بانتظار قبول البديل من «فريقي ودعواتي».':'تم الحفظ';
    }
-   if(op==='approve'||op==='revoke'||op==='toggle')tab='team';
-   const next=await call(branch?'load':'mine',{branch:branch?.id,...range(day,mode)});
+   if(op==='approve'||op==='revoke'||op==='toggle'||op==='remove')tab='team';
+   // عرض اليوم يشمل أمس، لتبقى المناوبة الليلية المستمرة ظاهرة لتسجيل الانصراف.
+   const daily=branch&&mode==='day';
+   const next=await call(branch?'load':'mine',{branch:branch?.id,...(daily?{date:addDays(day,-1),days:2}:range(day,mode))});
    if(!alive())return;
-   data=next;show();
+   data=next;carried=[];
+   if(daily){
+    carried=next.duties.filter(d=>dayOf(d.starts)<day&&dayOf(d.ends)>=day&&!d.left_at&&!['cancelled','absent'].includes(d.status));
+    data.duties=next.duties.filter(d=>dayOf(d.starts)===day);
+   }
+   show();
   }catch(err){
    if(!alive())return;
    if(saved||!op){
@@ -155,9 +163,9 @@ export function workspace(root,branch,refresh){
   if(op==='mode')mode=id;
   if(op==='today')day=dayOf(Date.now());
   if(op==='next'||op==='prev'){const r=range(day,mode);day=addDays(r.date,op==='next'?r.days:-1)}
-  const prompts={approve:'هل تحققت من هوية العضو؟ سيرى مواعيد هذا السجل وأجوره.',revoke:'إلغاء الدعوة أو فصل الحساب عن هذا السجل؟',toggle:'تغيير حالة الموظف؟ عند الإيقاف يفصل الحساب وتبقى السجلات السابقة.',unlink:'فصل حسابك عن الفريق؟',absent:'تسجيل غياب وإلغاء أي أوقات حضور لهذا الموعد؟',cancel:'إلغاء هذه المناوبة فقط؟',accept:'قبول تغطية المناوبة بالأجر المعروض؟',decline:'الاعتذار عن تغطية المناوبة؟'};
+  const prompts={approve:'هل تحققت من هوية العضو؟ سيرى مواعيد هذا السجل وأجوره.',revoke:'إلغاء الدعوة أو فصل الحساب عن هذا السجل؟',toggle:'تغيير حالة الموظف؟ عند الإيقاف يفصل الحساب وتبقى السجلات السابقة.',unlink:'فصل حسابك عن الفريق؟',remove:'حذف سجل الموظف نهائيًا؟ يُحذف اسمه ورقمه وكل مناوباته وحضوره وأجوره، وتتغير تقارير الفترات السابقة. لا يمكن التراجع.',absent:'تسجيل غياب وإلغاء أي أوقات حضور لهذا الموعد؟',cancel:'إلغاء هذه المناوبة فقط؟',accept:'قبول تغطية المناوبة بالأجر المعروض؟',decline:'الاعتذار عن تغطية المناوبة؟'};
   if(prompts[op]&&!confirm(prompts[op]))return;
-  if(['invite','approve','toggle','revoke','unlink'].includes(op))return run(op,{staff:id,candidate:op==='approve'?staff(id).candidate:undefined});
+  if(['invite','approve','toggle','revoke','unlink','remove'].includes(op))return run(op,{staff:id,candidate:op==='approve'?staff(id).candidate:undefined});
   if(op==='accept'||op==='decline'){const [staff,duty]=id.split(':');return run(op,{staff,duty})}
   if(op==='cancel'||op==='withdraw')return run(op,{duty:id});
   if(op==='absent')return run('attendance',{status:'absent',duty:id});

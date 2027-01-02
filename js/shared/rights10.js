@@ -1,3 +1,4 @@
+import {policyVersion} from '../core/policy.js';
 import {esc,button,byId} from '../core/dom.js';
 import {stampOf} from './time.js';
 import {openModal,notify} from '../core/overlay.js';
@@ -31,7 +32,7 @@ export async function showRights({api,valid,member,people,erase}){
   if(admin){
    html+='<p>تظل البلاغات ومراسلة الإدارة والاطلاع على الطلبات السابقة متاحة. رفع التعليق لا يغيّر قيود الخدمات المنفصلة.</p>'+act('rule','إصدار قرار');
   }else{
-   html+='<p>'+links+'</p><p>موافقتك على الوثيقتين · 10.0 · '+stampOf(agreed)+'</p>';
+   html+='<p>'+links+'</p><p>موافقتك على الوثيقتين · '+policyVersion+' · '+stampOf(agreed)+'</p>';
    if(!data.admin){
     if(!pending('privacy'))html+=act('privacy','طلب بياناتي أو تصحيحها أو سحب الموافقة');
     if(!pending('delete'))html+=act('delete','طلب حذف الحساب');

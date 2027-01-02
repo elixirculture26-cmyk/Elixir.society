@@ -10,6 +10,7 @@ import {api,version} from './session.js';
 import {jobState,syncJobs,requestCard} from './jobs.js';
 import {matchState,refreshMatches} from './match84.js';
 import {requests} from './relief87.js';
+import {draw94} from './community94.js';
 
 import {roles,validPaths,choices,bindChoices,selected} from './roles111.js';
 const labels=Object.fromEntries(Object.entries(roles).map(([id,a])=>[id,a[1]]));
@@ -22,6 +23,7 @@ let epoch=0;
 function paintHome(user,data){
  const target=byId('pathHome'),paths=pathsFor(user,data);
  target.innerHTML='<div class="between"><b>لوحاتي المهنية</b>'+button(paths.length?'تخصيص':'حدّد حالتك المهنية','paths12',{arg:'prefs'})+'</div><div class="pathTiles">'+paths.map(id=>button('<b>'+labels[id]+'</b><small>'+roles[id][2]+'</small>','paths12',{arg:id,cls:'tile111'})).join('')+'</div>'+(paths.includes('student')?'':button('فريقي ودعواتي','team114'));
+ draw94();
 }
 export async function homePaths(user){
  const target=byId('pathHome'),ticket=++epoch;

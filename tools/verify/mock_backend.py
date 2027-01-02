@@ -2,6 +2,7 @@
 import functools
 import http.server
 import json
+from datetime import datetime, timedelta, timezone
 import re
 import threading
 import urllib.parse
@@ -21,6 +22,10 @@ class Backend:
 
     def __init__(self, hostile=False):
         self.hostile, self.calls, self.fail, self.used, self.extra = hostile, [], {}, set(), 0
+        self.stamp = self.team_stamp = "1"
+        base = {"n": 1, "starts": START, "ends": END, "created": NOW, "seen": False, "title": "صيدلية الشفاء", "who": None, "own": False}
+        self.notices = [{**base, "id": uid(951), "kind": "cancelled"}, {**base, "id": uid(952), "kind": "planned", "n": 4}, {**base, "id": uid(953), "kind": "claimed", "own": True, "who": "رنا", "starts": None, "ends": None}]
+        self.agreed, self.paths = True, ["shift"]
 
     def t(self, text):
         return XSS if self.hostile else text
@@ -99,7 +104,71 @@ class Backend:
     def rpc(self, name, op, body):
         t = self.t
         if name == "elixir_pulse83":
-            return {"chat": 2, "support": 1, "jobs": 1}
+            return {"chat": 2, "support": 1, "jobs": 1, "relief": self.stamp, "team": self.team_stamp, "links": "1"}
+        if name == "elixir_rights10":
+            if op == "accept":
+                self.agreed = True
+            if op == "queue":
+                return [{"id": uid(400), "person": PEER, "kind": "privacy", "status": "open", "body": t("أطلب نسخة من بياناتي"), "created": NOW, "until_at": None, "response": None, "related": None, "revision": None}]
+            return {"agreed": NOW if self.agreed else None, "admin": False, "limited": False, "blocked": [], "items": [], "last": None, "rev": 0}
+        if name == "elixir_community94":
+            if op == "posts":
+                return [{"id": uid(6), "route_code": "general", "status": "approved", "created_at": NOW, "body": t("منشوري الأول"), "views": 12, "applicants": 0}]
+            if op == "badges":
+                return []
+            if op == "queue":
+                return [{"person": PEER, "kind": "degree", "claim": t("إجازة"), "state": "pending", "reason": t(""), "updated": NOW}]
+            if op == "views":
+                return True
+            return {"home": "all", "badges": [{"kind": "degree", "state": "rejected", "claim": t("إجازة"), "reason": t("راجع السنة"), "updated": NOW}],
+                    "links": [{"id": PEER, "state": "pending", "incoming": True, "name": t("ليث حمدان"), "changed": NOW}]}
+        if name == "elixir_match86" and op == "submit":
+            post = body["payload"]["post"]
+            return [{"id": uid(50), "author": "رنا الخطيب", "body": post["body"], "route_code": post["route_code"], "status": "pending", "created_at": NOW}]
+        if name == "elixir_match86":
+            return {"prefs": {"kind": "all", "areas": t("دمشق"), "terms": "", "hours": [], "off": [], "alerts": True, "partial": True}, "seen": [], "busy": [], "today": "2027-01-02",
+                    "weights": {"time": 30, "area": 25, "sector": 20, "experience": 15, "pay": 10},
+                    "offers": [{"id": uid(2), "kind": "shift", "title": t("وردية مسائية"), "area": t("دمشق"), "body": t("نص الوردية"), "internal": True, "starts": START, "ends": END, "stamp": NOW, "terms": {}, "contract": "shift"}]}
+        if name == "elixir_relief87":
+            return [] if op == "find" else [{"id": uid(500), "starts": START, "ends": END, "area": t("المزة"), "location": t("قرب الحديقة"), "pay": 50000, "currency": "SYP", "urgent": True, "changed": NOW, "outgoing": False, "state": "pending", "unread": True, "future": True, "peer": PEER, "name": t("ليث حمدان")}]
+        if name == "elixir_paths12":
+            owner = self.paths == ["owner"]
+            return {"student": self.paths == ["student"], "prefs": {"paths": self.paths, "university": t("دمشق"), "year": "3", "specialty": t("سريرية")},
+                    "branches": [{"id": uid(700), "title": t("صيدلية الشفاء"), "place": t("المزة")}] if owner else [],
+                    "jobs": [{"job": uid(2), "branch": uid(700), "attendance": None, "status": "approved", "starts": START, "ends": END, "applicants": 1, "assigned": t("رنا")}] if owner else []}
+        if name == "elixir_pharmacy114":
+            now = datetime.now(timezone.utc)
+            night = [{"id": uid(900), "worker": uid(910), "status": "planned", "pay": 50000, "arrived": None, "left_at": None, "substitute": None, "previous": uid(911),
+                      "starts": (now - timedelta(days=1)).isoformat(), "ends": (now + timedelta(hours=1)).isoformat()}]
+            if op in ("notices", "seen"):
+                gone = body["args"].get("id", "all") if op == "seen" else None
+                self.notices = [{**n, "seen": n["seen"] or gone in ("all", n["id"])} for n in self.notices]
+                return [{**n, "title": t(n["title"]), "who": t(n["who"]) if n["who"] else None} for n in self.notices]
+            if op == "mine":
+                return {"teams": [{"id": uid(910), "title": t("صيدلية الشفاء"), "linked": True, "duties": night}]}
+            return {"hours": t("9 ص - 11 م"), "duties": night,
+                    "staff": [{"id": uid(910), "label": t("سلمى"), "phone": t("+963912345678"), "specialty": t("مناوبة"), "active": True, "linked": False, "invited": False, "candidate": PEER, "who": t("ليث")},
+                              {"id": uid(911), "label": t("منى"), "phone": "", "specialty": "", "active": True, "linked": True, "invited": False, "candidate": None, "who": None},
+                              {"id": uid(912), "label": t("هدى"), "phone": "", "specialty": "", "active": False, "linked": False, "invited": False, "candidate": None, "who": None}]}
+        if name == "elixir_preview84":
+            return [{"id": uid(2), "kind": "shift", "title": t("وردية عامة"), "area": t("دمشق"), "expires": t("2027-02-01"), "internal": True, "closing": None}]
+        if name == "elixir_desk85":
+            return {"today": "2027-01-02", "at": NOW, "people": [{"id": PEER, "name": t("ليث حمدان"), "admin": False, "active": True, "joined": NOW}, {"id": ME, "name": t("المدير"), "admin": True, "active": True, "joined": NOW}],
+                    "external": [{"ref": uid(100), "kind": "job", "title": t("صيدلي"), "summary": t("وصف"), "area": t("دمشق"), "url": "https://example.org/a", "at": NOW, "changed": NOW, "until": "2027-02-01", "state": "pending"}],
+                    "members": [{"ref": uid(6), "kind": "general", "title": t("منشور"), "summary": t("نص"), "at": NOW, "state": "pending"}],
+                    "events": [], "cases": [], "sources": 3, "unread": 1, "alerts": []}
+        if name == "elixir_watch11":
+            return [] if op == "reports" else {"health": {"last_run": NOW}, "summary": {"open": 1, "critical": 1}, "today": {}, "devices": 0, "admins": [ME], "history": [], "sources": [], "latest": {},
+                    "edits": [{"at_time": NOW, "who": ME, "kind": "access", "detail": {"event": t("INSERT")}}],
+                    "rules": [{"code": "R04", "title": t("رسوم"), "enabled": True, "action": "hold", "threshold": 1, "level": 4, "push": True, "recipient": None, "rev": 1}],
+                    "alerts": [{"id": uid(800), "scope": "external", "code": "R04", "ref": uid(100), "subject": t("إعلان"), "effect": "hold", "severity": 4, "opened": NOW}]}
+        if name == "elixir_editor101":
+            return {"day": "2027-01-02", "reset": END, "now": NOW, "enabled": False, "extra": 0, "daily": {"used": 0, "calls": 0, "ready": 0, "reserved": 0, "quota": False, "busy": False, "errors": 0},
+                    "proposals": {uid(100): {"version": NOW, "state": "ready", "data": {"title": t("صيدلي"), "description": t("وصف"), "area": t("دمشق")}, "flags": []}}}
+        if name in ("elixir_health112", "elixir_continuity112"):
+            return None
+        if name in ("elixir_live112",):
+            return True
         if name == "elixir_photos83":
             return {i: t("/9j/AAAA") for i in body["ids"]}
         if name == "elixir_directory83":
